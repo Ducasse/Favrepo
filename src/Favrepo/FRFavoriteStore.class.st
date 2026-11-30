@@ -18,7 +18,7 @@ I keep the favorites in a STON file shared by every image of the user, so the li
 
 - `FRFavoriteStore default` is the store of the tool: the custom location when set, `FileLocator preferences / 'pharo' / 'iceberg-favorites.ston'` otherwise.
 - `FRFavoriteStore on: aFileReference` for another file (tests use a memory file system).
-- `favorites`, `add:`, `remove:`, `replace:with:`, `includes:`, `favoriteNamed:ifNone:`, `takeBranchesFrom:`.
+- `favorites`, `add:`, `remove:`, `replace:with:`, `save:`, `includes:`, `favoriteNamed:ifNone:`, `takeBranchesFrom:`.
 
 ```
 FRFavoriteStore default favorites
@@ -181,6 +181,13 @@ FRFavoriteStore >> replace: oldFavorite with: newFavorite [
 	self ensureNoneIn: others isSameAs: newFavorite.
 	self writeFavorites: (others copyWith: newFavorite).
 	^ newFavorite
+]
+
+{ #category : 'updating' }
+FRFavoriteStore >> save: someFavorites [
+	"Write someFavorites to the file, replacing the favorites it holds."
+
+	self writeFavorites: someFavorites
 ]
 
 { #category : 'initialization' }

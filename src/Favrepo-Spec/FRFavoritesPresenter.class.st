@@ -38,7 +38,8 @@ Class {
 		'helpButton',
 		'updateButton',
 		'filterInput',
-		'allRows'
+		'allRows',
+		'saveButton'
 	],
 	#category : 'Favrepo-Spec',
 	#package : 'Favrepo-Spec'
@@ -65,6 +66,7 @@ Keep the Git repositories you work on at hand, and clone and load them with Iceb
 - **Iceberg** opens Iceberg on all the repositories of the image.
 - **Update** (the rightmost button) updates Favrepo itself in this image: it fetches the clone Favrepo was loaded from, pulls the new commits of its branch and loads them, then opens the window again. Nothing is pulled into a clone with uncommitted changes.
 - **Refresh** takes the branches from Iceberg and checks again what is loaded.
+- **Save** (the disk) writes the favorites of the window, also the ones the filter hides, to the favorites file. Every change is already saved as you make it: use it to write the file again, for example after it was deleted or edited by hand.
 - **+** adds a favorite: type its URL, or pick a repository Iceberg already knows.
 - **?** shows this help.
 
@@ -192,6 +194,7 @@ FRFavoritesPresenter >> defaultLayout [
 			   spacing: 4;
 			   add: icebergButton expand: false;
 			   addLast: refreshButton expand: false;
+			   addLast: saveButton expand: false;
 			   addLast: addButton expand: false;
 			   addLast: helpButton expand: false;
 			   addLast: updateButton expand: false;
@@ -284,6 +287,11 @@ FRFavoritesPresenter >> initializePresenters [
 		                 help: 'Take the branches from Iceberg and check again what is loaded';
 		                 action: [ self takeBranchesFromIceberg ];
 		                 yourself.
+	saveButton := self newButton
+		              icon: (self iconNamed: #smallSave);
+		              help: 'Save the favorites to the favorites file';
+		              action: [ self saveFavorites ];
+		              yourself.
 	addButton := self newButton
 		             icon: (self iconNamed: #add);
 		             help: 'Add a favorite repository';
@@ -442,6 +450,22 @@ FRFavoritesPresenter >> rowNamed: aString [
 FRFavoritesPresenter >> rows [
 
 	^ list items
+]
+
+{ #category : 'accessing' }
+FRFavoritesPresenter >> saveButton [
+
+	^ saveButton
+]
+
+{ #category : 'actions' }
+FRFavoritesPresenter >> saveFavorites [
+	"Write every favorite of the window, also the ones the filter hides, to the favorites file, then tell where."
+
+	self application store save: (allRows collect: [ :each | each favorite ]).
+	self application tell: ('{1} favorites saved to {2}' format: {
+		 allRows size.
+		 self application store file fullName })
 ]
 
 { #category : 'actions' }

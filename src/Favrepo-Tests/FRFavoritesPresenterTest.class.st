@@ -565,6 +565,30 @@ FRFavoritesPresenterTest >> testRunOpensOnlyOneWindow [
 	self assert: application windows size equals: 1
 ]
 
+{ #category : 'tests - save' }
+FRFavoritesPresenterTest >> testSaveButtonWritesTheFavoritesToTheFile [
+
+	store file delete.
+	presenter saveButton click.
+	self assert: self storedNames equals: #( 'Favrepo' 'Roassal' 'Seaside' )
+]
+
+{ #category : 'tests - save' }
+FRFavoritesPresenterTest >> testSaveKeepsTheFavoritesHiddenByTheFilter [
+
+	presenter filterInput text: 'side'.
+	store file delete.
+	presenter saveButton click.
+	self assert: self storedNames equals: #( 'Favrepo' 'Roassal' 'Seaside' )
+]
+
+{ #category : 'tests - save' }
+FRFavoritesPresenterTest >> testSaveTellsWhereTheFavoritesWent [
+
+	presenter saveButton click.
+	self assert: (application lastMessage includesSubstring: store file fullName)
+]
+
 { #category : 'tests' }
 FRFavoritesPresenterTest >> testSelectFavoriteNamed [
 

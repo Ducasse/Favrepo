@@ -177,6 +177,16 @@ FRFavoriteStoreTest >> testReplacingWithAnExistingNameRaisesError [
 ]
 
 { #category : 'tests' }
+FRFavoriteStoreTest >> testSaveReplacesTheFileWithTheGivenFavorites [
+
+	store add: (self favoriteNamed: 'Seaside').
+	store save: {
+		(self favoriteNamed: 'Roassal').
+		(self favoriteNamed: 'Mustache') }.
+	self assert: self storedNames equals: #( 'Mustache' 'Roassal' )
+]
+
+{ #category : 'tests' }
 FRFavoriteStoreTest >> testTakeBranchesFromAnswersTheChangedFavorites [
 
 	| changed |
