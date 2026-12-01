@@ -637,11 +637,13 @@ FRFavoritesPresenter >> saveButton [
 
 { #category : 'actions' }
 FRFavoritesPresenter >> saveFavorites [
-	"Write every favorite of the window, also the ones the filter hides, to the favorites file, then tell where."
+	"Write every favorite of the window, also the ones the filter hides, to the favorites file, then tell where. Groups have their own file, written as they change."
 
-	self application store save: (allRows collect: [ :each | each favorite ]).
+	| favorites |
+	favorites := (allRows collect: [ :each | each favorite ]) reject: [ :each | each isGroup ].
+	self application store save: favorites.
 	self application tell: ('{1} favorites saved to {2}' format: {
-		 allRows size.
+		 favorites size.
 		 self application store file fullName })
 ]
 

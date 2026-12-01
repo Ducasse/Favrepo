@@ -746,6 +746,15 @@ FRFavoritesPresenterTest >> testSaveTellsWhereTheFavoritesWent [
 	self assert: (application lastMessage includesSubstring: store file fullName)
 ]
 
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testSaveWritesOnlyFavoritesNotGroups [
+
+	self addDevGroup.
+	presenter saveFavorites.
+	self assert: self storedNames equals: #( 'Favrepo' 'Roassal' 'Seaside' ).
+	self assert: (application groupStore groups collect: [ :each | each name ]) equals: #( 'Dev' )
+]
+
 { #category : 'tests' }
 FRFavoritesPresenterTest >> testSelectFavoriteNamed [
 

@@ -3,13 +3,16 @@ I keep the groups of favorites in a STON file next to the favorites file (iceber
 
 I read the file again on each access and write it on each change. I keep the groups in their file order, and keep member names in step when a favorite is renamed or removed.
 
-	(FRGroupStore nextTo: FRFavoriteStore default file) groups
+	(FRGroupStore for: FRFavoriteStore default) groups
+
+I enforce the rules of a group when adding or replacing one: a name, at least one member, and a name no other group nor any favorite of my favorite store has.
 "
 Class {
 	#name : 'FRGroupStore',
 	#superclass : 'Object',
 	#instVars : [
-		'file'
+		'file',
+		'favoriteStore'
 	],
 	#category : 'Favrepo',
 	#package : 'Favrepo'
@@ -22,27 +25,21 @@ FRGroupStore class >> fileName [
 ]
 
 { #category : 'instance creation' }
-FRGroupStore class >> nextTo: aFavoritesFile [
-	"The store whose file sits in the folder of aFavoritesFile."
-
-	^ self on: aFavoritesFile asFileReference parent / self fileName
-]
-
-{ #category : 'instance creation' }
-FRGroupStore class >> on: aFileReference [
+FRGroupStore class >> for: aFavoriteStore [
+	"The groups of the favorites of aFavoriteStore, kept in a file next to its file."
 
 	^ self new
-		  setFile: aFileReference asFileReference;
+		  setFile: aFavoriteStore file parent / self fileName favoriteStore: aFavoriteStore;
 		  yourself
 ]
 
 { #category : 'updating' }
 FRGroupStore >> add: aGroup [
-	"Add aGroup at the end and write the file; raise FRDuplicateFavoriteError when its name is taken."
+	"Add aGroup at the end and write the file. Raise FRError when aGroup has no name or no member, and FRDuplicateFavoriteError when its name is taken by a group or a favorite."
 
 	| groups |
 	groups := self readGroups.
-	self ensureNoneIn: groups isSameAs: aGroup.
+	self ensureValid: aGroup among: groups.
 	self writeGroups: (groups copyWith: aGroup).
 	^ aGroup
 ]
@@ -51,6 +48,23 @@ FRGroupStore >> add: aGroup [
 FRGroupStore >> ensureNoneIn: someGroups isSameAs: aGroup [
 
 	someGroups detect: [ :each | each isSameAs: aGroup ] ifFound: [ :existing | FRDuplicateFavoriteError signalFor: existing ]
+]
+
+{ #category : 'private' }
+FRGroupStore >> ensureValid: aGroup among: otherGroups [
+	"The rules of a group: a name, at least one member, and a name no other group nor any favorite has, since they share the favorites window and its filter."
+
+	aGroup name isEmpty ifTrue: [ FRError signal: 'A group needs a name' ].
+	aGroup memberNames ifEmpty: [ FRError signal: ('The group {1} needs at least one member' format: { aGroup name }) ].
+	self ensureNoneIn: otherGroups isSameAs: aGroup.
+	favoriteStore ifNotNil: [ :favorites |
+		(favorites favoriteNamed: aGroup name ifNone: [ nil ]) ifNotNil: [ :favorite | FRDuplicateFavoriteError signalFor: favorite ] ]
+]
+
+{ #category : 'accessing' }
+FRGroupStore >> favoriteStore [
+
+	^ favoriteStore
 ]
 
 { #category : 'accessing' }
@@ -110,11 +124,11 @@ FRGroupStore >> renameMember: oldName to: newName [
 
 { #category : 'updating' }
 FRGroupStore >> replace: oldGroup with: newGroup [
-	"Put newGroup where oldGroup was and write the file; the new name must not belong to another group."
+	"Put newGroup where oldGroup was and write the file, with the rules of #add:."
 
 	| groups |
 	groups := self readGroups.
-	self ensureNoneIn: (groups reject: [ :each | each isSameAs: oldGroup ]) isSameAs: newGroup.
+	self ensureValid: newGroup among: (groups reject: [ :each | each isSameAs: oldGroup ]).
 	self writeGroups: (groups collect: [ :each |
 		 (each isSameAs: oldGroup)
 			 ifTrue: [ newGroup ]
@@ -123,9 +137,10 @@ FRGroupStore >> replace: oldGroup with: newGroup [
 ]
 
 { #category : 'initialization' }
-FRGroupStore >> setFile: aFileReference [
+FRGroupStore >> setFile: aFileReference favoriteStore: aFavoriteStore [
 
-	file := aFileReference
+	file := aFileReference.
+	favoriteStore := aFavoriteStore
 ]
 
 { #category : 'private' }

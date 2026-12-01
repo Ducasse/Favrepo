@@ -191,9 +191,9 @@ FRApplication >> createPullRequest: aPullRequest [
 
 { #category : 'accessing' }
 FRApplication >> groupStore [
-	"The groups live next to the favorites file, so a custom favorites location takes its groups along."
+	"The groups of the favorites store, kept next to its file, so a custom favorites location takes its groups along."
 
-	^ groupStore ifNil: [ FRGroupStore nextTo: self store file ]
+	^ groupStore ifNil: [ FRGroupStore for: self store ]
 ]
 
 { #category : 'accessing' }

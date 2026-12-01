@@ -5,7 +5,8 @@ Class {
 	#name : 'FRGroupStoreTest',
 	#superclass : 'TestCase',
 	#instVars : [
-		'store'
+		'store',
+		'favorites'
 	],
 	#category : 'Favrepo-Tests',
 	#package : 'Favrepo-Tests'
@@ -15,13 +16,36 @@ Class {
 FRGroupStoreTest >> setUp [
 
 	super setUp.
-	store := FRGroupStore nextTo: FileSystem memory root / 'prefs' / 'iceberg-favorites.ston'
+	favorites := FRFavoriteStore on: FileSystem memory root / 'prefs' / 'iceberg-favorites.ston'.
+	favorites add: (FRFavorite url: 'https://github.com/pharo-spec/Spec' name: 'spec' branch: nil).
+	store := FRGroupStore for: favorites
 ]
 
 { #category : 'helpers' }
 FRGroupStoreTest >> storedNames [
 
 	^ store groups collect: [ :each | each name ] as: Array
+]
+
+{ #category : 'tests' }
+FRGroupStoreTest >> testAddRefusesAGroupWithoutMembers [
+
+	self should: [ store add: (FRGroup name: 'Dev' members: #(  )) ] raise: FRError.
+	self assert: store groups isEmpty
+]
+
+{ #category : 'tests' }
+FRGroupStoreTest >> testAddRefusesAGroupWithoutName [
+
+	self should: [ store add: (FRGroup name: '  ' members: #( 'a' )) ] raise: FRError.
+	self assert: store groups isEmpty
+]
+
+{ #category : 'tests' }
+FRGroupStoreTest >> testAddRefusesTheNameOfAFavorite [
+
+	self should: [ store add: (FRGroup name: 'SPEC' members: #( 'a' )) ] raise: FRDuplicateFavoriteError.
+	self assert: store groups isEmpty
 ]
 
 { #category : 'tests' }
@@ -95,6 +119,27 @@ FRGroupStoreTest >> testRenameMemberRenamesItInEveryGroup [
 	self
 		assert: (store groups collect: [ :each | each memberNames ] as: Array)
 		equals: #( #( 'Pharo' 'Spec2' ) #( 'Spec2' 'Toplo' ) )
+]
+
+{ #category : 'tests' }
+FRGroupStoreTest >> testReplaceCanKeepTheName [
+
+	| dev |
+	dev := store add: (FRGroup name: 'Dev' members: #( 'a' )).
+	store replace: dev with: (FRGroup name: 'DEV' members: #( 'a' 'b' )).
+	self assert: self storedNames equals: #( 'DEV' )
+]
+
+{ #category : 'tests' }
+FRGroupStoreTest >> testReplaceFollowsTheRulesOfAdd [
+
+	| dev |
+	dev := store add: (FRGroup name: 'Dev' members: #( 'a' )).
+	store add: (FRGroup name: 'Other' members: #( 'b' )).
+	self should: [ store replace: dev with: (FRGroup name: 'other' members: #( 'a' )) ] raise: FRDuplicateFavoriteError.
+	self should: [ store replace: dev with: (FRGroup name: 'spec' members: #( 'a' )) ] raise: FRDuplicateFavoriteError.
+	self should: [ store replace: dev with: (FRGroup name: 'Dev' members: #(  )) ] raise: FRError.
+	self assert: self storedNames equals: #( 'Dev' 'Other' )
 ]
 
 { #category : 'tests' }
