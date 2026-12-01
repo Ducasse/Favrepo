@@ -8,6 +8,14 @@ Class {
 	#package : 'Favrepo-Tests'
 }
 
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> addDevGroup [
+	"Favrepo is cloned, Seaside is not cloned, Ghost is no favorite."
+
+	application groupStore add: (FRGroup name: 'Dev' members: #( 'Favrepo' 'Seaside' 'Ghost' )).
+	presenter refresh
+]
+
 { #category : 'helpers' }
 FRFavoritesPresenterTest >> clickBottomBranchOf: aName [
 
@@ -108,6 +116,15 @@ FRFavoritesPresenterTest >> testBottomBranchNeedsAClone [
 	self deny: (self menuItemNamed: 'Define bottom branch') canBeExecuted
 ]
 
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testBottomBranchOfAGroupOnlyUsesClonedMembers [
+
+	self addDevGroup.
+	self clickBottomBranchOf: 'Dev'.
+	self assert: (loader bottomBranched collect: [ :each | each name ] as: Array) equals: #( 'Favrepo' ).
+	self assert: (application lastReport includesSubstring: 'Seaside: no clone')
+]
+
 { #category : 'tests' }
 FRFavoritesPresenterTest >> testBranchChoicesKeepTheFavoriteBranch [
 
@@ -173,6 +190,16 @@ FRFavoritesPresenterTest >> testCloneButtonOfABuiltWindowOnlyClones [
 	self assert: loader loaded isEmpty
 ]
 
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testCloneGroupOnlyClonesMembersWithoutClone [
+
+	self addDevGroup.
+	presenter cloneGroup: (presenter rowNamed: 'Dev') group.
+	self assert: (loader cloned collect: [ :each | each name ] as: Array) equals: #( 'Seaside' ).
+	self assert: (application lastReport includesSubstring: 'Favrepo: already cloned').
+	self assert: (application lastReport includesSubstring: 'Ghost: not a favorite')
+]
+
 { #category : 'tests' }
 FRFavoritesPresenterTest >> testCloneOfALoadedRowWithoutClone [
 
@@ -215,6 +242,13 @@ FRFavoritesPresenterTest >> testDefineBottomBranchOfAClone [
 	self clickBottomBranchOf: 'Favrepo'.
 	self assert: (loader bottomBranched collect: [ :each | each name ] as: Array) equals: #( 'Favrepo' ).
 	self assert: (application lastMessage includesSubstring: 'Favrepo')
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testDoubleClickOnAGroupOpensNothing [
+
+	self addDevGroup.
+	presenter browseFavorite: (presenter rowNamed: 'Dev') group
 ]
 
 { #category : 'tests' }
@@ -328,6 +362,14 @@ FRFavoritesPresenterTest >> testFilterOfABuiltWindow [
 	self assert: self shownNames equals: #( 'Favrepo' 'Roassal' 'Seaside' )
 ]
 
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testFilterShowsGroupsHavingAMatchingMember [
+
+	self addDevGroup.
+	presenter filterInput text: 'seaside'.
+	self assert: self shownNames equals: #( 'Dev' 'Seaside' )
+]
+
 { #category : 'tests - filter' }
 FRFavoritesPresenterTest >> testFilterStaysAppliedAfterRefresh [
 
@@ -335,6 +377,45 @@ FRFavoritesPresenterTest >> testFilterStaysAppliedAfterRefresh [
 	store add: (FRFavorite url: 'git@github.com:FedeLoch/Ume.git').
 	presenter refresh.
 	self assert: self shownNames equals: #( 'Seaside' )
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testGroupBranchSummary [
+
+	self addDevGroup.
+	self assert: (presenter rowNamed: 'Dev') branchText equals: '2 on master'
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testGroupOfLoadedMembersShowsCheck [
+
+	| row |
+	application groupStore add: (FRGroup name: 'Done' members: #( 'Roassal' )).
+	presenter refresh.
+	row := presenter rowNamed: 'Done'.
+	self assert: row showsCheck.
+	self deny: row isGrey
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testGroupRowShowsMembersAndTheirState [
+
+	| row |
+	self addDevGroup.
+	row := presenter rowNamed: 'Dev'.
+	self assert: row nameText equals: 'Dev'.
+	self assert: row pathText equals: 'Favrepo · Seaside · Ghost?'.
+	self assert: row stateDescription equals: '2 members · 1 cloned · 0 loaded · 1 missing'.
+	self assert: row isGrey.
+	self deny: row showsCheck
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testGroupsComeFirst [
+
+	self addDevGroup.
+	self assert: self shownNames first equals: 'Dev'.
+	self assert: (presenter rowNamed: 'Dev') class equals: FRGroupRowPresenter
 ]
 
 { #category : 'tests' }
@@ -402,6 +483,25 @@ FRFavoritesPresenterTest >> testLoadFailureKeepsTheRowGreyAndIsReported [
 	self assert: application lastFailure equals: 'no baseline'
 ]
 
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testLoadGroupGoesOnAfterAFailureAndReportsIt [
+
+	self addDevGroup.
+	loader failWith: 'no baseline'.
+	presenter loadGroup: (presenter rowNamed: 'Dev') group.
+	self assert: (application lastFailure includesSubstring: 'Favrepo: no baseline').
+	self assert: (application lastFailure includesSubstring: 'Seaside: no baseline')
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testLoadGroupLoadsTheMembersInOrder [
+
+	self addDevGroup.
+	presenter loadGroup: (presenter rowNamed: 'Dev') group.
+	self assert: (loader loaded collect: [ :each | each name ] as: Array) equals: #( 'Favrepo' 'Seaside' ).
+	self assert: (application lastReport includesSubstring: 'Done: Favrepo, Seaside')
+]
+
 { #category : 'tests' }
 FRFavoritesPresenterTest >> testLoadUsesTheLoader [
 
@@ -466,6 +566,14 @@ FRFavoritesPresenterTest >> testMostClonedFavoritesComeFirst [
 	self assert: ((FRFavoritesPresenter basicNew sortedByCloneCount: favorites) collect: #name) equals: #( 'Two' 'Four' 'One' 'Three' )
 ]
 
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testNoPharoIntegrationForAGroup [
+
+	self addDevGroup.
+	presenter selectFavoriteNamed: 'Dev'.
+	self deny: presenter canCreatePharoIntegrationOfSelection
+]
+
 { #category : 'tests' }
 FRFavoritesPresenterTest >> testNotClonedRowIsGreyAndCanOnlyBeCloned [
 
@@ -522,6 +630,42 @@ FRFavoritesPresenterTest >> testRemoveFavorite [
 	presenter removeFavorite: (presenter rowNamed: 'Seaside') favorite.
 	self assert: self storedNames equals: #( 'Favrepo' 'Roassal' ).
 	self assert: (presenter rows collect: [ :each | each favorite name ] as: Array) equals: #( 'Favrepo' 'Roassal' )
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testRemoveFavoriteInNoGroupDoesNotAsk [
+
+	presenter removeFavorite: (presenter rowNamed: 'Seaside') favorite.
+	self assert: application lastQuestion isNil
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testRemoveFavoriteOfAGroupAsksAndLeavesTheGroup [
+
+	self addDevGroup.
+	presenter removeFavorite: (presenter rowNamed: 'Seaside') favorite.
+	self assert: (application lastQuestion includesSubstring: 'Dev').
+	self assert: self storedNames equals: #( 'Favrepo' 'Roassal' ).
+	self assert: (application groupStore groupNamed: 'Dev' ifNone: [ nil ]) memberNames equals: #( 'Favrepo' 'Ghost' )
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testRemoveFavoriteOfAGroupCanBeCancelled [
+
+	self addDevGroup.
+	application confirmAnswer: false.
+	presenter removeFavorite: (presenter rowNamed: 'Seaside') favorite.
+	self assert: self storedNames equals: #( 'Favrepo' 'Roassal' 'Seaside' ).
+	self assert: (application groupStore groupNamed: 'Dev' ifNone: [ nil ]) memberNames equals: #( 'Favrepo' 'Seaside' 'Ghost' )
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testRemoveGroupKeepsItsFavorites [
+
+	self addDevGroup.
+	presenter removeFavorite: (presenter rowNamed: 'Dev') group.
+	self assert: application groupStore groups isEmpty.
+	self assert: self storedNames equals: #( 'Favrepo' 'Roassal' 'Seaside' )
 ]
 
 { #category : 'tests' }

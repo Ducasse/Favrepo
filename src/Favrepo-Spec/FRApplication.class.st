@@ -47,7 +47,8 @@ Class {
 		'loader',
 		'repositoryBrowser',
 		'icebergOpener',
-		'selfUpdater'
+		'selfUpdater',
+		'groupStore'
 	],
 	#category : 'Favrepo-Spec',
 	#package : 'Favrepo-Spec'
@@ -117,6 +118,32 @@ FRApplication >> chooseBaselineAmong: someNames [
 ]
 
 { #category : 'dialogs' }
+FRApplication >> chooseKindToAdd [
+	"Ask whether to add a favorite or a group; answer #favorite, #group, or nil when cancelled."
+
+	| choice |
+	choice := self newSelect
+		          title: 'Add';
+		          label: 'What do you want to add?';
+		          items: #( 'Favorite' 'Group of favorites' );
+		          selectIndex: 1;
+		          openModal.
+	choice ifNil: [ ^ nil ].
+	^ choice = 'Favorite'
+		  ifTrue: [ #favorite ]
+		  ifFalse: [ #group ]
+]
+
+{ #category : 'dialogs' }
+FRApplication >> confirm: aQuestion titled: aTitle [
+
+	^ self newConfirm
+		  title: aTitle;
+		  label: aQuestion;
+		  openModal
+]
+
+{ #category : 'dialogs' }
 FRApplication >> confirmNotBottom: aQuestion [
 
 	^ self newConfirm
@@ -160,6 +187,19 @@ FRApplication >> createPullRequest: aPullRequest [
 		label: url;
 		onAccept: [ WebBrowser openOn: url ];
 		openModal
+]
+
+{ #category : 'accessing' }
+FRApplication >> groupStore [
+	"The groups live next to the favorites file, so a custom favorites location takes its groups along."
+
+	^ groupStore ifNil: [ FRGroupStore nextTo: self store file ]
+]
+
+{ #category : 'accessing' }
+FRApplication >> groupStore: aGroupStore [
+
+	groupStore := aGroupStore
 ]
 
 { #category : 'accessing' }

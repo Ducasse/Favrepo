@@ -10,11 +10,41 @@ Class {
 		'lastFailure',
 		'lastReport',
 		'lastMessage',
-		'lastHelp'
+		'lastHelp',
+		'kindToAdd',
+		'lastQuestion',
+		'confirmAnswer'
 	],
 	#category : 'Favrepo-Tests',
 	#package : 'Favrepo-Tests'
 }
+
+{ #category : 'dialogs' }
+FRTestApplication >> chooseKindToAdd [
+	"Answer the kind set by #kindToAdd:, a favorite by default, instead of asking."
+
+	^ kindToAdd ifNil: [ #favorite ]
+]
+
+{ #category : 'dialogs' }
+FRTestApplication >> confirm: aQuestion titled: aTitle [
+	"Record the question and answer the answer set by #confirmAnswer:, yes by default."
+
+	lastQuestion := aQuestion.
+	^ confirmAnswer ifNil: [ true ]
+]
+
+{ #category : 'accessing' }
+FRTestApplication >> confirmAnswer: aBoolean [
+
+	confirmAnswer := aBoolean
+]
+
+{ #category : 'accessing' }
+FRTestApplication >> kindToAdd: aSymbol [
+
+	kindToAdd := aSymbol
+]
 
 { #category : 'accessing' }
 FRTestApplication >> lastFailure [
@@ -32,6 +62,12 @@ FRTestApplication >> lastHelp [
 FRTestApplication >> lastMessage [
 
 	^ lastMessage
+]
+
+{ #category : 'accessing' }
+FRTestApplication >> lastQuestion [
+
+	^ lastQuestion
 ]
 
 { #category : 'accessing' }

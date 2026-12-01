@@ -68,18 +68,20 @@ FRAddFavoritePresenter class >> scriptOpenAddDialog [
 
 { #category : 'actions' }
 FRAddFavoritePresenter >> accept [
-	"Save the favorite described by the fields; answer it, or the existing favorite with the same name."
+	"Save the favorite described by the fields; answer it, or the existing favorite with the same name. A renamed favorite is renamed in the groups too."
 
 	| favorite |
 	favorite := FRFavorite url: self urlText name: self nameText branch: self branchText.
 	favorite := [
-		            editedFavorite
-			            ifNil: [ self application store add: favorite ]
-			            ifNotNil: [ self application store replace: editedFavorite with: favorite ] ]
+		            editedFavorite ifNil: [ self application store add: favorite ] ifNotNil: [
+			            | saved |
+			            saved := self application store replace: editedFavorite with: favorite.
+			            self application groupStore renameMember: editedFavorite name to: saved name.
+			            saved ] ]
 		            on: FRDuplicateFavoriteError
 		            do: [ :error |
-				            self application tell: error messageText.
-				            error favorite ].
+			            self application tell: error messageText.
+			            error favorite ].
 	acceptBlock value: favorite.
 	^ favorite
 ]

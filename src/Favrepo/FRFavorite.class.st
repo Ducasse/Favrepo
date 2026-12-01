@@ -163,6 +163,12 @@ FRFavorite >> isDefaultBranch [
 ]
 
 { #category : 'testing' }
+FRFavorite >> isGroup [
+
+	^ false
+]
+
+{ #category : 'testing' }
 FRFavorite >> isSameAs: aFavorite [
 	"Two favorites are the same when their names are equal, ignoring case."
 

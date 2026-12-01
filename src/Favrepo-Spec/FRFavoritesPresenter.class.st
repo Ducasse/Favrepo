@@ -67,12 +67,22 @@ Keep the Git repositories you work on at hand, and clone and load them with Iceb
 - **Update** (the rightmost button) updates Favrepo itself in this image: it fetches the clone Favrepo was loaded from, pulls the new commits of its branch and loads them, then opens the window again. Nothing is pulled into a clone with uncommitted changes.
 - **Refresh** takes the branches from Iceberg and checks again what is loaded.
 - **Save** (the disk) writes the favorites of the window, also the ones the filter hides, to the favorites file. Every change is already saved as you make it: use it to write the file again, for example after it was deleted or edited by hand.
-- **+** adds a favorite: type its URL, or pick a repository Iceberg already knows.
+- **+** adds a favorite (the default choice) or a group of favorites. For a favorite, type its URL, or pick a repository Iceberg already knows.
 - **?** shows this help.
 
 ## The filter
 
-- **Filter by project name** (the field at the bottom) shows only the favorites whose name contains the text, ignoring case. Clear it to see all of them again.
+- **Filter by project name** (the field at the bottom) shows only the favorites whose name contains the text, ignoring case, and the groups whose name or one of whose members contains it. Clear it to see all of them again.
+
+## Groups
+
+A group gathers favorites you work on together, such as Pharo, Spec, NewTools and Iceberg, so you can act on them at once or one by one: its members keep their own rows. Groups are listed first, with a folder icon and their members instead of a project path. They are kept next to the favorites, in `pharo/iceberg-favorite-groups.ston`.
+
+- **Clone** clones the members without a clone; **Load** clones if needed and loads every member; **Define bottom branch** creates the bottom branch in each cloned member. They go through the members in the order of the group and go on when one fails, then report what was done, what failed and what was skipped.
+- Instead of a branch list, a group shows how many members are on each branch. Its check mark tells that every member is loaded; it is grey while none is.
+- A member that is not a favorite any more is shown with a `?` and skipped.
+- **Edit…** changes the name of the group, its members and their order (Up and Down); **New favorite…** adds a favorite and makes it a member.
+- **Remove from favorites** on a group removes the group only, never its favorites. Removing a favorite that belongs to groups asks first, then takes it out of them; renaming a favorite renames it in its groups.
 
 ## A row
 
@@ -102,20 +112,22 @@ FRFavoritesPresenter class >> instanceInMemory [
 ]
 
 { #category : 'actions' }
-FRFavoritesPresenter >> browseFavorite: aFavorite [
-	"Open Iceberg on the repository of aFavorite; nothing happens while Iceberg does not have it."
+FRFavoritesPresenter >> browseFavorite: aFavoriteOrGroup [
+	"Open Iceberg on the repository of a favorite; nothing happens for a group or while Iceberg does not have the repository."
 
-	(self application catalog registeredRepositoryFor: aFavorite) ifNotNil: [ :repository |
+	aFavoriteOrGroup isGroup ifTrue: [ ^ self ].
+	(self application catalog registeredRepositoryFor: aFavoriteOrGroup) ifNotNil: [ :repository |
 		self application browseRepository: repository ]
 ]
 
 { #category : 'testing' }
 FRFavoritesPresenter >> canCreatePharoIntegrationOfSelection [
-	"Whether the selected favorite is a Pharo external project with a clone."
+	"Whether the selected favorite is a Pharo external project with a clone; never for a group."
 
 	^ self selectedFavorite ifNil: [ false ] ifNotNil: [ :favorite |
-		  (self rowNamed: favorite name) isBottomBranchEnabled and: [
-			  (self application newPharoIntegrationFor: favorite) isExternalProject ] ]
+		  favorite isGroup not and: [
+			  (self rowNamed: favorite name) isBottomBranchEnabled and: [
+				  (self application newPharoIntegrationFor: favorite) isExternalProject ] ] ]
 ]
 
 { #category : 'testing' }
@@ -153,6 +165,39 @@ FRFavoritesPresenter >> cloneFavorite: aFavorite [
 					do: [ :error | self application reportFailure: error messageText titled: ('Cloning {1} failed' format: { aFavorite name }) ] ].
 			self refresh ]
 		titled: ('Cloning {1}' format: { aFavorite name })
+]
+
+{ #category : 'actions' }
+FRFavoritesPresenter >> cloneGroup: aGroup [
+	"Clone the members of aGroup without a clone, in order, going on after a failure, then report."
+
+	| row |
+	row := self rowNamed: aGroup name.
+	row beCloning.
+	self application
+		run: [
+			self
+				run: [ :each | self countCloneOf: each during: [ self application newLoader clone: each ] ]
+				on: row membersToClone
+				skipping: (self skippedOf: row except: row membersToClone because: 'already cloned')
+				of: aGroup
+				titled: 'Cloning'.
+			self refresh ]
+		titled: ('Cloning {1}' format: { aGroup name })
+]
+
+{ #category : 'private' }
+FRFavoritesPresenter >> confirmRemovalFromGroupsOf: aFavorite [
+	"Ask before removing a favorite that groups use; true when it is in none."
+
+	| groups |
+	groups := self application groupStore groupsIncludingMemberNamed: aFavorite name.
+	groups ifEmpty: [ ^ true ].
+	^ self application
+		  confirm: ('{1} is in the groups {2}; it will be removed from them.' format: {
+			   aFavorite name.
+			   (', ' join: (groups collect: [ :each | each name ])) })
+		  titled: 'Remove from favorites'
 ]
 
 { #category : 'initialization' }
@@ -217,18 +262,34 @@ FRFavoritesPresenter >> defaultLayout [
 ]
 
 { #category : 'actions' }
-FRFavoritesPresenter >> defineBottomBranchOf: aFavorite [
-	"Create today's bottom branch in the clone of aFavorite, then show its new state."
+FRFavoritesPresenter >> defineBottomBranchOf: aFavoriteOrGroup [
+	"Create today's bottom branch in the clone of a favorite, or of each cloned member of a group, then show the new state."
 
+	aFavoriteOrGroup isGroup ifTrue: [ ^ self defineBottomBranchOfGroup: aFavoriteOrGroup ].
 	[
 		| name |
-		name := self application newLoader defineBottomBranchFor: aFavorite.
+		name := self application newLoader defineBottomBranchFor: aFavoriteOrGroup.
 		self application tell: ('{1}: branch {2} created and checked out' format: {
-					 aFavorite name.
-					 name }) ]
+			 aFavoriteOrGroup name.
+			 name }) ]
 		on: Error
 		do: [ :error |
-		self application reportFailure: error messageText titled: ('Bottom branch of {1} failed' format: { aFavorite name }) ].
+			self application reportFailure: error messageText titled: ('Bottom branch of {1} failed' format: { aFavoriteOrGroup name }) ].
+	self refresh
+]
+
+{ #category : 'actions' }
+FRFavoritesPresenter >> defineBottomBranchOfGroup: aGroup [
+	"Create today's bottom branch in the clone of each cloned member of aGroup, going on after a failure, then report."
+
+	| row |
+	row := self rowNamed: aGroup name.
+	self
+		run: [ :each | self application newLoader defineBottomBranchFor: each ]
+		on: row clonedMembers
+		skipping: (self skippedOf: row except: row clonedMembers because: 'no clone')
+		of: aGroup
+		titled: 'Bottom branch'.
 	self refresh
 ]
 
@@ -383,19 +444,56 @@ FRFavoritesPresenter >> loadFavorite: aFavorite [
 ]
 
 { #category : 'actions' }
-FRFavoritesPresenter >> openAddDialog [
+FRFavoritesPresenter >> loadGroup: aGroup [
+	"Clone if needed and load each member of aGroup, in order, going on after a failure, then report."
 
+	| row |
+	row := self rowNamed: aGroup name.
+	row beLoading.
+	self application
+		run: [
+			self
+				run: [ :each | self countCloneOf: each during: [ self application newLoader load: each ] ]
+				on: row members
+				skipping: (self skippedOf: row except: row members because: '')
+				of: aGroup
+				titled: 'Loading'.
+			self refresh ]
+		titled: ('Loading {1}' format: { aGroup name })
+]
+
+{ #category : 'actions' }
+FRFavoritesPresenter >> openAddDialog [
+	"Ask whether to add a favorite (the default) or a group, then open its dialog."
+
+	| kind |
+	kind := self application chooseKindToAdd.
+	kind = #group ifTrue: [ ^ self openGroupDialogOn: nil ].
+	kind = #favorite ifFalse: [ ^ self ].
 	(self application instantiate: FRAddFavoritePresenter)
 		whenAcceptedDo: [ :favorite | self favoriteAccepted: favorite ];
 		openDialog
 ]
 
 { #category : 'actions' }
-FRFavoritesPresenter >> openEditDialogOn: aFavorite [
+FRFavoritesPresenter >> openEditDialogOn: aFavoriteOrGroup [
 
+	aFavoriteOrGroup isGroup ifTrue: [ ^ self openGroupDialogOn: aFavoriteOrGroup ].
 	(self application instantiate: FRAddFavoritePresenter)
-		beEditing: aFavorite;
+		beEditing: aFavoriteOrGroup;
 		whenAcceptedDo: [ :favorite | self favoriteAccepted: favorite ];
+		openDialog
+]
+
+{ #category : 'actions' }
+FRFavoritesPresenter >> openGroupDialogOn: aGroupOrNil [
+	"Open the dialog adding a group, or editing aGroupOrNil."
+
+	| dialog |
+	dialog := self application instantiate: FRGroupPresenter.
+	aGroupOrNil ifNotNil: [ dialog beEditing: aGroupOrNil ].
+	dialog
+		whenAcceptedDo: [ :group | self favoriteAccepted: group ];
 		openDialog
 ]
 
@@ -418,15 +516,20 @@ FRFavoritesPresenter >> openPharoIntegrationPullRequestOf: aFavorite [
 
 { #category : 'updating' }
 FRFavoritesPresenter >> refresh [
-	"Read the favorites file again and rebuild the rows against a fresh view of the image, the most cloned favorites first."
+	"Read the favorites and groups files again and rebuild the rows against a fresh view of the image: the groups first in file order, then the most cloned favorites."
 
-	| catalog |
+	| catalog favorites |
 	catalog := self application catalog.
-	allRows := (self sortedByCloneCount: self application store favorites) collect: [ :each |
-		           (self instantiate: FRFavoriteRowPresenter)
-			           favoritesPresenter: self;
-			           setFavorite: each catalog: catalog;
-			           yourself ].
+	favorites := self application store favorites.
+	allRows := (self application groupStore groups collect: [ :each |
+		            (self instantiate: FRGroupRowPresenter)
+			            favoritesPresenter: self;
+			            setGroup: each favorites: favorites catalog: catalog;
+			            yourself ]) , ((self sortedByCloneCount: favorites) collect: [ :each |
+			            (self instantiate: FRFavoriteRowPresenter)
+				            favoritesPresenter: self;
+				            setFavorite: each catalog: catalog;
+				            yourself ]).
 	self showMatchingRows
 ]
 
@@ -437,9 +540,15 @@ FRFavoritesPresenter >> refreshButton [
 ]
 
 { #category : 'actions' }
-FRFavoritesPresenter >> removeFavorite: aFavorite [
+FRFavoritesPresenter >> removeFavorite: aFavoriteOrGroup [
+	"Remove a group (never its favorites), or a favorite, which also leaves the groups it is in once you confirm."
 
-	self application store remove: aFavorite.
+	aFavoriteOrGroup isGroup ifTrue: [
+		self application groupStore remove: aFavoriteOrGroup.
+		^ self refresh ].
+	(self confirmRemovalFromGroupsOf: aFavoriteOrGroup) ifFalse: [ ^ self ].
+	self application store remove: aFavoriteOrGroup.
+	self application groupStore removeMember: aFavoriteOrGroup name.
 	self refresh
 ]
 
@@ -472,6 +581,54 @@ FRFavoritesPresenter >> rows [
 	^ list items
 ]
 
+{ #category : 'private' }
+FRFavoritesPresenter >> run: aBlock on: someMembers skipping: someSkipped of: aGroup titled: aString [
+	"Run aBlock on each of someMembers in order, going on after a failure, then report what worked, what failed and what was skipped."
+
+	| done failed report |
+	done := OrderedCollection new.
+	failed := OrderedCollection new.
+	someMembers do: [ :each |
+		[
+			aBlock value: each.
+			done add: each name ]
+			on: Error
+			do: [ :error | failed add: each name , ': ' , error messageText ] ].
+	report := String streamContents: [ :stream |
+		          stream
+			          nextPutAll: 'Done: ';
+			          nextPutAll: (done ifEmpty: [ 'none' ] ifNotEmpty: [ ', ' join: done ]).
+		          failed ifNotEmpty: [
+			          stream
+				          cr;
+				          nextPutAll: 'Failed:'.
+			          failed do: [ :each |
+				          stream
+					          cr;
+					          nextPutAll: '- ';
+					          nextPutAll: each ] ].
+		          someSkipped ifNotEmpty: [
+			          stream
+				          cr;
+				          nextPutAll: 'Skipped:'.
+			          someSkipped do: [ :each |
+				          stream
+					          cr;
+					          nextPutAll: '- ';
+					          nextPutAll: each ] ] ].
+	failed
+		ifEmpty: [
+			self application report: report titled: ('{1} {2}' format: {
+				 aString.
+				 aGroup name }) ]
+		ifNotEmpty: [
+			self application reportFailure: report titled: ('{1} {2} failed for {3} of {4}' format: {
+				 aString.
+				 aGroup name.
+				 failed size.
+				 someMembers size }) ]
+]
+
 { #category : 'accessing' }
 FRFavoritesPresenter >> saveButton [
 
@@ -502,14 +659,21 @@ FRFavoritesPresenter >> selectedFavorite [
 
 { #category : 'updating' }
 FRFavoritesPresenter >> showMatchingRows [
-	"Show the rows the filter accepts, keeping the selected favorite selected while it is shown."
+	"Show the rows the filter accepts, keeping the selected favorite or group selected while it is shown."
 
 	| selected pattern |
 	selected := self selectedFavorite.
 	pattern := filterInput text trimBoth.
-	list presenters:
-		(allRows select: [ :row | pattern isEmpty or: [ row favorite name includesSubstring: pattern caseSensitive: false ] ]).
+	list presenters: (allRows select: [ :row | pattern isEmpty or: [ row matches: pattern ] ]).
 	selected ifNotNil: [ self selectFavoriteNamed: selected name ]
+]
+
+{ #category : 'private' }
+FRFavoritesPresenter >> skippedOf: aGroupRow except: someMembers because: aReason [
+	"Descriptions of the members of aGroupRow left out of an action: missing ones, and the others not in someMembers for aReason."
+
+	^ (aGroupRow missingNames collect: [ :each | each , ': not a favorite' ])
+	  , ((aGroupRow members reject: [ :each | someMembers includes: each ]) collect: [ :each | each name , ': ' , aReason ])
 ]
 
 { #category : 'private' }

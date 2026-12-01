@@ -272,6 +272,13 @@ FRFavoriteRowPresenter >> loadHelp [
 	^ 'Load the baseline of this branch'
 ]
 
+{ #category : 'testing' }
+FRFavoriteRowPresenter >> matches: aPattern [
+	"Whether the filter shows me: my favorite's name contains aPattern, ignoring case."
+
+	^ favorite name includesSubstring: aPattern caseSensitive: false
+]
+
 { #category : 'accessing - display' }
 FRFavoriteRowPresenter >> nameText [
 
