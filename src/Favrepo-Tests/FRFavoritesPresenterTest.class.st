@@ -454,6 +454,19 @@ FRFavoritesPresenterTest >> testLoaderReportsAttachingThroughTheApplication [
 ]
 
 { #category : 'tests' }
+FRFavoritesPresenterTest >> testMostClonedFavoritesComeFirst [
+
+	| favorites |
+	favorites := {
+		             (FRFavorite url: 'https://github.com/a/One' name: 'One' branch: nil).
+		             ((FRFavorite url: 'https://github.com/a/Two' name: 'Two' branch: nil) withCloneCount: 5).
+		             (FRFavorite url: 'https://github.com/a/Three' name: 'Three' branch: nil).
+		             ((FRFavorite url: 'https://github.com/a/Four' name: 'Four' branch: nil) withCloneCount: 2) }.
+	
+	self assert: ((FRFavoritesPresenter basicNew sortedByCloneCount: favorites) collect: #name) equals: #( 'Two' 'Four' 'One' 'Three' )
+]
+
+{ #category : 'tests' }
 FRFavoritesPresenterTest >> testNotClonedRowIsGreyAndCanOnlyBeCloned [
 
 	| row |

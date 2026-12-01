@@ -147,10 +147,11 @@ FRFavoritesPresenter >> cloneFavorite: aFavorite [
 	(self rowNamed: aFavorite name) ifNotNil: [ :row | row beCloning ].
 	self application
 		run: [
+			self countCloneOf: aFavorite during: [
 				[ self application newLoader clone: aFavorite ]
 					on: Error
-					do: [ :error | self application reportFailure: error messageText titled: ('Cloning {1} failed' format: { aFavorite name }) ].
-				self refresh ]
+					do: [ :error | self application reportFailure: error messageText titled: ('Cloning {1} failed' format: { aFavorite name }) ] ].
+			self refresh ]
 		titled: ('Cloning {1}' format: { aFavorite name })
 ]
 
@@ -161,6 +162,16 @@ FRFavoritesPresenter >> connectPresenters [
 	filterInput whenTextChangedDo: [ self showMatchingRows ].
 	"Workaround for Spec before pharo-spec/Spec#1982: the list view gives every row the default height, cutting our two-line rows. Remove once the Pharo 14 build has it."
 	list contentView whenBuiltDo: [ list contentView adapter widget beRowNotHomogeneous ]
+]
+
+{ #category : 'private' }
+FRFavoritesPresenter >> countCloneOf: aFavorite during: aBlock [
+	"Run aBlock and record a clone of aFavorite in the store when aBlock created its clone directory."
+
+	| hadClone |
+	hadClone := self hasCloneDirectory: aFavorite.
+	aBlock value.
+	(hadClone not and: [ self hasCloneDirectory: aFavorite ]) ifTrue: [ self application store recordCloneOf: aFavorite ]
 ]
 
 { #category : 'actions' }
@@ -240,6 +251,14 @@ FRFavoritesPresenter >> favoritesList [
 FRFavoritesPresenter >> filterInput [
 
 	^ filterInput
+]
+
+{ #category : 'private' }
+FRFavoritesPresenter >> hasCloneDirectory: aFavorite [
+
+	^ [ (aFavorite cloneDirectoryIn: self application catalog clonesLocation) exists ]
+		  on: Error
+		  do: [ false ]
 ]
 
 { #category : 'accessing' }
@@ -355,10 +374,11 @@ FRFavoritesPresenter >> loadFavorite: aFavorite [
 	(self rowNamed: aFavorite name) ifNotNil: [ :row | row beLoading ].
 	self application
 		run: [
+			self countCloneOf: aFavorite during: [
 				[ self application newLoader load: aFavorite ]
 					on: Error
-					do: [ :error | self application reportFailure: error messageText titled: ('Loading {1} failed' format: { aFavorite name }) ].
-				self refresh ]
+					do: [ :error | self application reportFailure: error messageText titled: ('Loading {1} failed' format: { aFavorite name }) ] ].
+			self refresh ]
 		titled: ('Loading {1}' format: { aFavorite name })
 ]
 
@@ -398,11 +418,11 @@ FRFavoritesPresenter >> openPharoIntegrationPullRequestOf: aFavorite [
 
 { #category : 'updating' }
 FRFavoritesPresenter >> refresh [
-	"Read the favorites file again and rebuild the rows against a fresh view of the image."
+	"Read the favorites file again and rebuild the rows against a fresh view of the image, the most cloned favorites first."
 
 	| catalog |
 	catalog := self application catalog.
-	allRows := self application store favorites collect: [ :each |
+	allRows := (self sortedByCloneCount: self application store favorites) collect: [ :each |
 		           (self instantiate: FRFavoriteRowPresenter)
 			           favoritesPresenter: self;
 			           setFavorite: each catalog: catalog;
@@ -490,6 +510,13 @@ FRFavoritesPresenter >> showMatchingRows [
 	list presenters:
 		(allRows select: [ :row | pattern isEmpty or: [ row favorite name includesSubstring: pattern caseSensitive: false ] ]).
 	selected ifNotNil: [ self selectFavoriteNamed: selected name ]
+]
+
+{ #category : 'private' }
+FRFavoritesPresenter >> sortedByCloneCount: favorites [
+	"Answer favorites ordered by how many times they were cloned, most first; favorites cloned as often keep their order."
+
+	^ favorites asArray sort: [ :a :b | a cloneCount >= b cloneCount ]
 ]
 
 { #category : 'actions' }

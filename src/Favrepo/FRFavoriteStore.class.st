@@ -166,6 +166,16 @@ FRFavoriteStore >> readFavorites [
 ]
 
 { #category : 'updating' }
+FRFavoriteStore >> recordCloneOf: aFavorite [
+	"Add one to the clone count of the favorite with the name of aFavorite and write the file."
+
+	self writeFavorites: (self readFavorites collect: [ :each |
+		 (each isSameAs: aFavorite)
+			 ifTrue: [ each withCloneCount: each cloneCount + 1 ]
+			 ifFalse: [ each ] ])
+]
+
+{ #category : 'updating' }
 FRFavoriteStore >> remove: aFavorite [
 	"Remove the favorite with the same name as aFavorite, and write the file."
 
@@ -174,13 +184,18 @@ FRFavoriteStore >> remove: aFavorite [
 
 { #category : 'updating' }
 FRFavoriteStore >> replace: oldFavorite with: newFavorite [
-	"Replace oldFavorite by newFavorite and write the file; the new name must not belong to another favorite."
+	"Replace oldFavorite by newFavorite and write the file; the new name must not belong to another favorite. newFavorite keeps the clone count of the favorite it replaces."
 
-	| others |
-	others := self readFavorites reject: [ :each | each isSameAs: oldFavorite ].
+	| others stored kept |
+	stored := self readFavorites.
+	others := stored reject: [ :each | each isSameAs: oldFavorite ].
 	self ensureNoneIn: others isSameAs: newFavorite.
-	self writeFavorites: (others copyWith: newFavorite).
-	^ newFavorite
+	kept := stored
+		        detect: [ :each | each isSameAs: oldFavorite ]
+		        ifFound: [ :old | newFavorite withCloneCount: (old cloneCount max: newFavorite cloneCount) ]
+		        ifNone: [ newFavorite ].
+	self writeFavorites: (others copyWith: kept).
+	^ kept
 ]
 
 { #category : 'updating' }

@@ -148,6 +148,19 @@ FRFavoriteStoreTest >> testNoFileMeansNoFavorites [
 ]
 
 { #category : 'tests' }
+FRFavoriteStoreTest >> testRecordCloneOfIncrementsTheCountInTheFile [
+
+	| seaside |
+	seaside := FRFavorite exampleOnDefaultBranch.
+	store add: seaside.
+	store add: FRFavorite exampleMustache.
+	store recordCloneOf: seaside.
+	store recordCloneOf: seaside.
+	self assert: (store favoriteNamed: seaside name ifNone: [ nil ]) cloneCount equals: 2.
+	self assert: (store favoriteNamed: 'Mustache' ifNone: [ nil ]) cloneCount equals: 0
+]
+
+{ #category : 'tests' }
 FRFavoriteStoreTest >> testRemove [
 
 	store add: (self favoriteNamed: 'Seaside').
@@ -166,6 +179,17 @@ FRFavoriteStoreTest >> testReplace [
 	self assert: store favorites size equals: 1.
 	self assert: store favorites first branch equals: 'master'.
 	self assert: store favorites first url equals: 'git@github.com:SeasideSt/Seaside.git'
+]
+
+{ #category : 'tests' }
+FRFavoriteStoreTest >> testReplaceKeepsTheCloneCount [
+
+	| seaside |
+	seaside := FRFavorite exampleOnDefaultBranch.
+	store add: seaside.
+	store recordCloneOf: seaside.
+	store replace: seaside with: (FRFavorite url: seaside url name: seaside name branch: 'master').
+	self assert: (store favoriteNamed: seaside name ifNone: [ nil ]) cloneCount equals: 1
 ]
 
 { #category : 'tests - errors' }

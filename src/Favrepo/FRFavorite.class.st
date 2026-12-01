@@ -38,7 +38,8 @@ Class {
 	#instVars : [
 		'url',
 		'name',
-		'branch'
+		'branch',
+		'cloneCount'
 	],
 	#category : 'Favrepo',
 	#package : 'Favrepo'
@@ -71,6 +72,7 @@ FRFavorite class >> fromDictionary: aDictionary [
 		  setUrl: (aDictionary at: 'url')
 		  name: (aDictionary at: 'name')
 		  branch: (aDictionary at: 'branch' ifAbsent: [ self defaultBranch ]);
+		  setCloneCount: (aDictionary at: 'cloneCount' ifAbsent: [ 0 ]);
 		  yourself
 ]
 
@@ -114,19 +116,29 @@ FRFavorite class >> url: aUrl name: aName branch: aBranch [
 
 { #category : 'converting' }
 FRFavorite >> asDictionary [
-	"The plain form written to the favorites file."
+	"The plain form written to the favorites file; the clone count is left out while it is 0."
 
-	^ Dictionary new
-		  at: 'url' put: url;
-		  at: 'name' put: name;
-		  at: 'branch' put: branch;
-		  yourself
+	| dictionary |
+	dictionary := Dictionary new
+		              at: 'url' put: url;
+		              at: 'name' put: name;
+		              at: 'branch' put: branch;
+		              yourself.
+	self cloneCount > 0 ifTrue: [ dictionary at: 'cloneCount' put: self cloneCount ].
+	^ dictionary
 ]
 
 { #category : 'accessing' }
 FRFavorite >> branch [
 
 	^ branch
+]
+
+{ #category : 'accessing' }
+FRFavorite >> cloneCount [
+	"How many times Favrepo cloned me."
+
+	^ cloneCount ifNil: [ 0 ]
 ]
 
 { #category : 'accessing' }
@@ -190,6 +202,12 @@ FRFavorite >> projectPath [
 ]
 
 { #category : 'initialization' }
+FRFavorite >> setCloneCount: anInteger [
+
+	cloneCount := anInteger
+]
+
+{ #category : 'initialization' }
 FRFavorite >> setUrl: aUrl name: aName branch: aBranch [
 
 	url := aUrl trimBoth.
@@ -209,5 +227,12 @@ FRFavorite >> url [
 FRFavorite >> withBranch: aString [
 	"A copy of me on another branch."
 
-	^ self class url: url name: name branch: aString
+	^ (self class url: url name: name branch: aString) setCloneCount: self cloneCount
+]
+
+{ #category : 'converting' }
+FRFavorite >> withCloneCount: anInteger [
+	"A copy of me cloned anInteger times."
+
+	^ self copy setCloneCount: anInteger
 ]

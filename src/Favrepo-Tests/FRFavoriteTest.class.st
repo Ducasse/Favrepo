@@ -15,6 +15,15 @@ FRFavoriteTest >> testBranchIsDefaultUnlessGiven [
 ]
 
 { #category : 'tests' }
+FRFavoriteTest >> testCloneCountRoundTripsThroughTheDictionary [
+
+	| favorite |
+	favorite := FRFavorite exampleMustache withCloneCount: 3.
+	self assert: (FRFavorite fromDictionary: favorite asDictionary) cloneCount equals: 3.
+	self assert: (favorite withBranch: 'main') cloneCount equals: 3
+]
+
+{ #category : 'tests' }
 FRFavoriteTest >> testDictionaryRoundTrip [
 
 	| favorite copy |
@@ -75,4 +84,10 @@ FRFavoriteTest >> testSameNameIgnoringCaseIsTheSameFavorite [
 
 	self assert:
 		((FRFavorite url: 'git@github.com:noha/mustache.git') isSameAs: (FRFavorite url: 'https://github.com/someone/Mustache.git'))
+]
+
+{ #category : 'tests' }
+FRFavoriteTest >> testZeroCloneCountIsNotWritten [
+
+	self deny: (FRFavorite exampleMustache asDictionary includesKey: 'cloneCount')
 ]
