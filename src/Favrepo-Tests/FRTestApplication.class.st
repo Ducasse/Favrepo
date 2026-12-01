@@ -12,7 +12,8 @@ Class {
 		'lastMessage',
 		'lastHelp',
 		'lastQuestion',
-		'confirmAnswer'
+		'confirmAnswer',
+		'requestAnswer'
 	],
 	#category : 'Favrepo-Tests',
 	#package : 'Favrepo-Tests'
@@ -74,6 +75,19 @@ FRTestApplication >> reportFailure: aString titled: aTitle [
 	"Record the failure instead of showing it."
 
 	lastFailure := aString
+]
+
+{ #category : 'dialogs' }
+FRTestApplication >> request: aString initialAnswer: anAnswer titled: aTitle [
+	"Answer the text set by #requestAnswer: instead of asking."
+
+	^ requestAnswer
+]
+
+{ #category : 'accessing' }
+FRTestApplication >> requestAnswer: aStringOrNil [
+
+	requestAnswer := aStringOrNil
 ]
 
 { #category : 'dialogs' }

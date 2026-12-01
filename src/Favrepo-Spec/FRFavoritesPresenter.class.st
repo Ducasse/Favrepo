@@ -81,6 +81,7 @@ A group gathers favorites you work on together, such as Pharo, Spec, NewTools an
 - **Clone** clones the members without a clone; **Load** clones if needed and loads every member; **Define bottom branch** creates the bottom branch in each cloned member. They go through the members in the order of the group and go on when one fails, then report what was done, what failed and what was skipped.
 - Instead of a branch list, a group shows how many members are on each branch. Its check mark tells that every member is loaded; it is grey while none is.
 - A member that is not a favorite any more is shown with a `?` and skipped.
+- **Create branch in every member…** (row menu of a group) asks for a branch name, then creates and checks out that branch at the current commit of each cloned member, without loading anything. A member that already has the branch is reported, the others get it.
 - **Edit…** changes the name of the group, its members and their order (Up and Down); **New favorite…** adds a favorite and makes it a member.
 - **Remove from favorites** on a group removes the group only, never its favorites. Removing a favorite that belongs to groups asks first, then takes it out of them; renaming a favorite renames it in its groups.
 
@@ -118,6 +119,15 @@ FRFavoritesPresenter >> browseFavorite: aFavoriteOrGroup [
 	aFavoriteOrGroup isGroup ifTrue: [ ^ self ].
 	(self application catalog registeredRepositoryFor: aFavoriteOrGroup) ifNotNil: [ :repository |
 		self application browseRepository: repository ]
+]
+
+{ #category : 'testing' }
+FRFavoritesPresenter >> canCreateBranchInMembersOfSelection [
+	"Whether the selection is a group with a cloned member."
+
+	^ self selectedFavorite
+		  ifNil: [ false ]
+		  ifNotNil: [ :selected | selected isGroup and: [ (self rowNamed: selected name) isBottomBranchEnabled ] ]
 ]
 
 { #category : 'testing' }
@@ -217,6 +227,31 @@ FRFavoritesPresenter >> countCloneOf: aFavorite during: aBlock [
 	hadClone := self hasCloneDirectory: aFavorite.
 	aBlock value.
 	(hadClone not and: [ self hasCloneDirectory: aFavorite ]) ifTrue: [ self application store recordCloneOf: aFavorite ]
+]
+
+{ #category : 'actions' }
+FRFavoritesPresenter >> createBranch: aString inMembersOf: aGroup [
+	"Create the branch aString in the clone of each cloned member of aGroup, going on after a failure, then report."
+
+	| row |
+	row := self rowNamed: aGroup name.
+	self
+		run: [ :each | self application newLoader createBranch: aString for: each ]
+		on: row clonedMembers
+		skipping: (self skippedOf: row except: row clonedMembers because: 'no clone')
+		of: aGroup
+		titled: ('Branch {1} in' format: { aString }).
+	self refresh
+]
+
+{ #category : 'actions' }
+FRFavoritesPresenter >> createBranchInMembersOf: aGroup [
+	"Ask for a branch name and create that branch in the clone of each cloned member of aGroup, going on after a failure, then report."
+
+	| name |
+	name := self application request: 'Branch to create in every cloned member' initialAnswer: '' titled: aGroup name.
+	name isEmptyOrNil ifTrue: [ ^ self ].
+	self createBranch: name trimBoth inMembersOf: aGroup
 ]
 
 { #category : 'actions' }
@@ -394,27 +429,34 @@ FRFavoritesPresenter >> initializePresenters [
 
 { #category : 'initialization' }
 FRFavoritesPresenter >> initializeRowMenu [
-	"The context menu of a row: Edit, Remove from favorites, Define bottom branch, and for Pharo external projects the integration branch and its pull request."
+	"The context menu of a row: Edit, Remove from favorites, Define bottom branch, for Pharo external projects the integration branch and its pull request, and for a group a branch created in every member."
 
 	list
 		addActionWith: [ :action |
-				action
-					name: 'Edit…';
-					actionEnabled: [ self selectedFavorite isNotNil ];
-					action: [ self openEditDialogOn: self selectedFavorite ] ];
+			action
+				name: 'Edit…';
+				actionEnabled: [ self selectedFavorite isNotNil ];
+				action: [ self openEditDialogOn: self selectedFavorite ] ];
 		addActionWith: [ :action |
-				action
-					name: 'Remove from favorites';
-					shortcutKey: KeyboardKey delete asKeyCombination;
-					actionEnabled: [ self selectedFavorite isNotNil ];
-					action: [ self removeSelectedFavorite ] ];
+			action
+				name: 'Remove from favorites';
+				shortcutKey: KeyboardKey delete asKeyCombination;
+				actionEnabled: [ self selectedFavorite isNotNil ];
+				action: [ self removeSelectedFavorite ] ];
 		addActionWith: [ :action |
-				action
-					name: 'Define bottom branch';
-					description: 'Create and check out the branch <ISO date>-Bottom at the current commit of the clone';
-					actionEnabled: [ self canDefineBottomBranchOfSelection ];
-					action: [ self defineBottomBranchOf: self selectedFavorite ] ].
-	self initializePharoIntegrationMenu
+			action
+				name: 'Define bottom branch';
+				description: 'Create and check out the branch <ISO date>-Bottom at the current commit of the clone';
+				actionEnabled: [ self canDefineBottomBranchOfSelection ];
+				action: [ self defineBottomBranchOf: self selectedFavorite ] ].
+	self initializePharoIntegrationMenu.
+	list addActionWith: [ :action |
+		action
+			name: 'Create branch in every member…';
+			description:
+				'Ask for a branch name, then create and check out that branch at the current commit of each cloned member of the group';
+			actionEnabled: [ self canCreateBranchInMembersOfSelection ];
+			action: [ self createBranchInMembersOf: self selectedFavorite ] ]
 ]
 
 { #category : 'initialization' }

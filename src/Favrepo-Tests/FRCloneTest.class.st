@@ -137,6 +137,14 @@ FRCloneTest >> testCloneWithoutBaselineOfPharoDoesNotBelongToTheRepositoryOfTheI
 	self assert: ((self cloneWithBranch: 'dev') imageRepositoryAmong: { (self repositoryNamed: 'pharo' atCommit: FRPharoClone imageCommitId) }) isNil
 ]
 
+{ #category : 'tests' }
+FRCloneTest >> testExistingNamedBranchRaisesError [
+
+	| clone |
+	clone := self cloneWithBranch: 'dev'.
+	self should: [ clone createBranchNamed: 'dev' ] raise: FRError
+]
+
 { #category : 'tests - branches' }
 FRCloneTest >> testFallbackCommitishIsTheFirstThatExists [
 
@@ -180,6 +188,15 @@ FRCloneTest >> testMetacelloRepositoryIsGitlocalOnTheSourceDirectory [
 	| clone |
 	clone := self cloneWithBranch: 'dev'.
 	self assert: clone metacelloRepository equals: 'gitlocal://' , (gitRepository location / 'src') fullName
+]
+
+{ #category : 'tests' }
+FRCloneTest >> testNamedBranchIsCreatedAndCheckedOut [
+
+	| clone |
+	clone := self cloneWithBranch: 'dev'.
+	self assert: (clone createBranchNamed: 'feature-x') equals: 'feature-x'.
+	self assert: clone headName equals: 'feature-x'
 ]
 
 { #category : 'tests' }

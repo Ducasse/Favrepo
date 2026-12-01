@@ -83,16 +83,21 @@ FRClone >> baselineNames [
 FRClone >> createBottomBranch [
 	"Create today's bottom branch at my current commit and check it out; nothing is loaded, the image code stays. Answer its name."
 
-	| branchName |
+	^ self createBranchNamed: (self class bottomBranchNameOn: Date today)
+]
+
+{ #category : 'branches' }
+FRClone >> createBranchNamed: aString [
+	"Create the branch aString at my current commit and check it out; nothing is loaded, the image code stays. Answer its name."
+
 	self isImageCommitUnknown ifTrue: [ FRError signal: self unknownImageCommitReport ].
-	branchName := self class bottomBranchNameOn: Date today.
-	(iceRepository hasLocalBranchNamed: branchName) ifTrue: [
-			FRError signal: ('{1} already has a branch {2}' format: {
-						 self name.
-						 branchName }) ].
-	iceRepository createBranch: branchName.
+	(iceRepository hasLocalBranchNamed: aString) ifTrue: [
+		FRError signal: ('{1} already has a branch {2}' format: {
+			 self name.
+			 aString }) ].
+	iceRepository createBranch: aString.
 	Iceberg announcer announce: (IceRepositoryModified for: iceRepository).
-	^ branchName
+	^ aString
 ]
 
 { #category : 'branches' }

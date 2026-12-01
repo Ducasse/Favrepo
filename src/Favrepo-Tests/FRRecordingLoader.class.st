@@ -10,7 +10,8 @@ Class {
 		'loaded',
 		'failure',
 		'cloned',
-		'bottomBranched'
+		'bottomBranched',
+		'branched'
 	],
 	#category : 'Favrepo-Tests',
 	#package : 'Favrepo-Tests'
@@ -20,6 +21,13 @@ Class {
 FRRecordingLoader >> bottomBranched [
 
 	^ bottomBranched ifNil: [ bottomBranched := OrderedCollection new ]
+]
+
+{ #category : 'accessing' }
+FRRecordingLoader >> branched [
+	"The favorite names and branch names of #createBranch:for:, as associations."
+
+	^ branched ifNil: [ branched := OrderedCollection new ]
 ]
 
 { #category : 'steps' }
@@ -35,6 +43,15 @@ FRRecordingLoader >> clone: aFavorite [
 FRRecordingLoader >> cloned [
 
 	^ cloned ifNil: [ cloned := OrderedCollection new ]
+]
+
+{ #category : 'steps' }
+FRRecordingLoader >> createBranch: aString for: aFavorite [
+	"Record aFavorite and aString instead of creating a branch in its clone."
+
+	failure ifNotNil: [ FRError signal: failure ].
+	self branched add: aFavorite name -> aString.
+	^ aString
 ]
 
 { #category : 'bottom branch' }

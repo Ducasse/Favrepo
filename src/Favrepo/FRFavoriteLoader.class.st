@@ -120,6 +120,16 @@ FRFavoriteLoader >> cloneFor: aFavorite [
 	^ self switch: (FRClone on: info iceRepository) to: aFavorite
 ]
 
+{ #category : 'steps' }
+FRFavoriteLoader >> cloneOfCloned: aFavorite [
+	"The clone of aFavorite, raising FRError when it has none."
+
+	| info |
+	info := self catalog infoFor: aFavorite.
+	(info isNil or: [ info isCloned not ]) ifTrue: [ FRError signal: ('{1} has no clone: clone it first' format: { aFavorite name }) ].
+	^ FRClone on: info iceRepository
+]
+
 { #category : 'accessing' }
 FRFavoriteLoader >> clonesLocation [
 
@@ -142,13 +152,17 @@ FRFavoriteLoader >> commitishFor: aFavorite [
 ]
 
 { #category : 'bottom branch' }
+FRFavoriteLoader >> createBranch: aString for: aFavorite [
+	"Create the branch aString in the clone of aFavorite and check it out. Answer the branch name."
+
+	^ (self cloneOfCloned: aFavorite) createBranchNamed: aString
+]
+
+{ #category : 'bottom branch' }
 FRFavoriteLoader >> defineBottomBranchFor: aFavorite [
 	"Create today's bottom branch in the clone of aFavorite and check it out. Answer the branch name."
 
-	| info |
-	info := self catalog infoFor: aFavorite.
-	(info isNil or: [ info isCloned not ]) ifTrue: [ FRError signal: ('{1} has no clone: clone it first' format: { aFavorite name }) ].
-	^ (FRClone on: info iceRepository) createBottomBranch
+	^ (self cloneOfCloned: aFavorite) createBottomBranch
 ]
 
 { #category : 'steps' }

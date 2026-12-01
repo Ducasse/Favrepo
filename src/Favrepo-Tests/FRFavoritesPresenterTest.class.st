@@ -220,6 +220,46 @@ FRFavoritesPresenterTest >> testClonedRowIsGreyAndCanBeLoaded [
 	self assert: row stateDescription equals: 'Cloned, not loaded'
 ]
 
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testCreateBranchInMembersCancelledDoesNothing [
+
+	self addDevGroup.
+	application requestAnswer: nil.
+	presenter createBranchInMembersOf: (presenter rowNamed: 'Dev') group.
+	self assert: loader branched isEmpty
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testCreateBranchInMembersIsOnlyForGroups [
+
+	self addDevGroup.
+	presenter selectFavoriteNamed: 'Favrepo'.
+	self deny: presenter canCreateBranchInMembersOfSelection.
+	presenter selectFavoriteNamed: 'Dev'.
+	self assert: presenter canCreateBranchInMembersOfSelection
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testCreateBranchInMembersOnlyUsesClonedMembers [
+
+	self addDevGroup.
+	application requestAnswer: ' feature-x '.
+	presenter selectFavoriteNamed: 'Dev'.
+	(self menuItemNamed: 'Create branch in every member…') execute.
+	self assert: loader branched asArray equals: { ('Favrepo' -> 'feature-x') }.
+	self assert: (application lastReport includesSubstring: 'Seaside: no clone').
+	self assert: (application lastReport includesSubstring: 'Ghost: not a favorite')
+]
+
+{ #category : 'tests - groups' }
+FRFavoritesPresenterTest >> testCreateBranchInMembersReportsFailures [
+
+	self addDevGroup.
+	loader failWith: 'Favrepo already has a branch feature-x'.
+	presenter createBranch: 'feature-x' inMembersOf: (presenter rowNamed: 'Dev') group.
+	self assert: (application lastFailure includesSubstring: 'already has a branch feature-x')
+]
+
 { #category : 'tests' }
 FRFavoritesPresenterTest >> testCreatePharoIntegrationNeedsAClonedExternalProject [
 	"Microdown is a Pharo external project and is cloned; Favrepo is cloned but no external project; Roassal is an external project without clone."
@@ -600,10 +640,11 @@ FRFavoritesPresenterTest >> testOpenPharoIntegrationPRNeedsTheIntegrationBranch 
 { #category : 'tests' }
 FRFavoritesPresenterTest >> testPharoIntegrationItemsComeAfterDefineBottomBranch [
 
-	| names |
+	| names start |
 	names := presenter favoritesList actions allCommands collect: [ :each | each name ] as: Array.
+	start := names indexOf: 'Define bottom branch'.
 	self
-		assert: (names copyFrom: (names indexOf: 'Define bottom branch') to: names size)
+		assert: (names copyFrom: start to: start + 2)
 		equals: #( 'Define bottom branch' 'Create Pharo integration branch…' 'Open Pharo integration PR' )
 ]
 
