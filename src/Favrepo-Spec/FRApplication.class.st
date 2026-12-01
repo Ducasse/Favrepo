@@ -118,23 +118,6 @@ FRApplication >> chooseBaselineAmong: someNames [
 ]
 
 { #category : 'dialogs' }
-FRApplication >> chooseKindToAdd [
-	"Ask whether to add a favorite or a group; answer #favorite, #group, or nil when cancelled."
-
-	| choice |
-	choice := self newSelect
-		          title: 'Add';
-		          label: 'What do you want to add?';
-		          items: #( 'Favorite' 'Group of favorites' );
-		          selectIndex: 1;
-		          openModal.
-	choice ifNil: [ ^ nil ].
-	^ choice = 'Favorite'
-		  ifTrue: [ #favorite ]
-		  ifFalse: [ #group ]
-]
-
-{ #category : 'dialogs' }
 FRApplication >> confirm: aQuestion titled: aTitle [
 
 	^ self newConfirm

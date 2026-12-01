@@ -265,6 +265,14 @@ FRGroupPresenter >> whenAcceptedDo: aBlock [
 	acceptBlock := aBlock
 ]
 
+{ #category : 'api' }
+FRGroupPresenter >> whenInputChangedDo: aBlock [
+	"aBlock runs when the name or the members #canAccept depends on change."
+
+	nameInput whenTextChangedDo: [ aBlock value ].
+	self whenMembersChangedDo: aBlock
+]
+
 { #category : 'private' }
 FRGroupPresenter >> whenMembersChangedDo: aBlock [
 

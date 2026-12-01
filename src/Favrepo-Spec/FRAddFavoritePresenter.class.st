@@ -336,3 +336,11 @@ FRAddFavoritePresenter >> whenAcceptedDo: aBlock [
 
 	acceptBlock := aBlock
 ]
+
+{ #category : 'api' }
+FRAddFavoritePresenter >> whenInputChangedDo: aBlock [
+	"aBlock runs when an input #canAccept depends on changes."
+
+	urlInput whenTextChangedDo: [ aBlock value ].
+	nameInput whenTextChangedDo: [ aBlock value ]
+]

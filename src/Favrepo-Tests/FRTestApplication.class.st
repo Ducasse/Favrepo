@@ -11,20 +11,12 @@ Class {
 		'lastReport',
 		'lastMessage',
 		'lastHelp',
-		'kindToAdd',
 		'lastQuestion',
 		'confirmAnswer'
 	],
 	#category : 'Favrepo-Tests',
 	#package : 'Favrepo-Tests'
 }
-
-{ #category : 'dialogs' }
-FRTestApplication >> chooseKindToAdd [
-	"Answer the kind set by #kindToAdd:, a favorite by default, instead of asking."
-
-	^ kindToAdd ifNil: [ #favorite ]
-]
 
 { #category : 'dialogs' }
 FRTestApplication >> confirm: aQuestion titled: aTitle [
@@ -38,12 +30,6 @@ FRTestApplication >> confirm: aQuestion titled: aTitle [
 FRTestApplication >> confirmAnswer: aBoolean [
 
 	confirmAnswer := aBoolean
-]
-
-{ #category : 'accessing' }
-FRTestApplication >> kindToAdd: aSymbol [
-
-	kindToAdd := aSymbol
 ]
 
 { #category : 'accessing' }

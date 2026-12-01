@@ -464,14 +464,10 @@ FRFavoritesPresenter >> loadGroup: aGroup [
 
 { #category : 'actions' }
 FRFavoritesPresenter >> openAddDialog [
-	"Ask whether to add a favorite (the default) or a group, then open its dialog."
+	"Open the dialog adding a favorite, or a group once its Group check box is checked."
 
-	| kind |
-	kind := self application chooseKindToAdd.
-	kind = #group ifTrue: [ ^ self openGroupDialogOn: nil ].
-	kind = #favorite ifFalse: [ ^ self ].
-	(self application instantiate: FRAddFavoritePresenter)
-		whenAcceptedDo: [ :favorite | self favoriteAccepted: favorite ];
+	(self application instantiate: FRAddPresenter)
+		whenAcceptedDo: [ :favoriteOrGroup | self favoriteAccepted: favoriteOrGroup ];
 		openDialog
 ]
 
