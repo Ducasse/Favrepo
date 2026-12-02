@@ -277,18 +277,25 @@ FRFavoritesPresenter >> createPharoIntegrationBranchOf: aFavorite [
 
 { #category : 'layout' }
 FRFavoritesPresenter >> defaultLayout [
+	"The toolbar buttons get a fixed size: at their default width of 100 pixels the toolbar is wider than the window, and the rows grow with it until Load and the check mark fall outside."
 
+	| fixedSize |
+	fixedSize := [ :width |
+		             [ :constraints |
+			             constraints
+				             width: width;
+				             height: 28 ] ].
 	^ SpBoxLayout newTopToBottom
 		  spacing: 4;
 		  add: (SpBoxLayout newLeftToRight
 			   vAlignCenter;
 			   spacing: 4;
-			   add: icebergButton expand: false;
-			   addLast: refreshButton expand: false;
-			   addLast: saveButton expand: false;
-			   addLast: addButton expand: false;
-			   addLast: helpButton expand: false;
-			   addLast: updateButton expand: false;
+			   add: icebergButton withConstraints: (fixedSize value: 100);
+			   addLast: refreshButton withConstraints: (fixedSize value: 40);
+			   addLast: saveButton withConstraints: (fixedSize value: 40);
+			   addLast: addButton withConstraints: (fixedSize value: 40);
+			   addLast: helpButton withConstraints: (fixedSize value: 40);
+			   addLast: updateButton withConstraints: (fixedSize value: 40);
 			   yourself)
 		  expand: false;
 		  add: list;
