@@ -37,21 +37,29 @@ FRFavoritesPresenterTest >> testChangeBranchSelectsTheChangedFavorite [
 ]
 
 { #category : 'tests' }
-FRFavoritesPresenterTest >> testClonedRowNeedsLoad [
+FRFavoritesPresenterTest >> testClonedRowHasToLoadBackground [
 
-	| row |
-	row := presenter rowNamed: 'Favrepo'.
-	self assert: row needsLoad.
-	self assert: (row styles includes: 'frNeedsLoad')
+	self assert: (presenter rowNamed: 'Favrepo') styles asArray equals: #( 'frToLoad' )
 ]
 
 { #category : 'tests' }
-FRFavoritesPresenterTest >> testLoadedRowDoesNotNeedLoad [
+FRFavoritesPresenterTest >> testLoadedRowHasLoadedBackground [
 
-	| row |
-	row := presenter rowNamed: 'Roassal'.
-	self deny: row needsLoad.
-	self deny: (row styles includes: 'frNeedsLoad')
+	presenter application store add: FRRepositoryInfo exampleLoadedOnATag asFavorite.
+	presenter refresh.
+	self assert: (presenter rowNamed: 'Microdown') styles asArray equals: #( 'frLoaded' )
+]
+
+{ #category : 'tests' }
+FRFavoritesPresenterTest >> testLoadedWithoutCloneRowHasToCloneBackground [
+
+	self assert: (presenter rowNamed: 'Roassal') styles asArray equals: #( 'frToClone' )
+]
+
+{ #category : 'tests' }
+FRFavoritesPresenterTest >> testNotClonedRowHasToCloneBackground [
+
+	self assert: (presenter rowNamed: 'Mustache') styles asArray equals: #( 'frToClone' )
 ]
 
 { #category : 'tests' }

@@ -201,12 +201,15 @@ FRApplication >> icebergOpener: aBlock [
 
 { #category : 'initialization' }
 FRApplication >> initialize [
+	"Three shades of blue tell what a row still needs, from light (loaded) to dark (to clone)."
 
 	super initialize.
 	self addStyleSheetFromString: '.application [
 		.label [
 			.frNotLoaded [ Draw { #color: EnvironmentColor(#disabledText) } ] ],
-		.frNeedsLoad [ Draw { #backgroundColor: Color { #red : 1.0, #green : 0.75, #blue : 0.0, #alpha : 0.15 } } ] ]'
+		.frLoaded [ Draw { #backgroundColor: Color { #red : 0.25, #green : 0.55, #blue : 1.0, #alpha : 0.1 } } ],
+		.frToLoad [ Draw { #backgroundColor: Color { #red : 0.25, #green : 0.55, #blue : 1.0, #alpha : 0.25 } } ],
+		.frToClone [ Draw { #backgroundColor: Color { #red : 0.25, #green : 0.55, #blue : 1.0, #alpha : 0.45 } } ] ]'
 ]
 
 { #category : 'accessing' }

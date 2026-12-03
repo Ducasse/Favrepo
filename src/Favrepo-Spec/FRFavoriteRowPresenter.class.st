@@ -46,6 +46,13 @@ Class {
 	#package : 'Favrepo-Spec'
 }
 
+{ #category : 'accessing' }
+FRFavoriteRowPresenter class >> backgroundStyles [
+	"The styles of the row backgrounds, from the stylesheet of FRApplication."
+
+	^ #( 'frLoaded' 'frToLoad' 'frToClone' )
+]
+
 { #category : 'examples' }
 FRFavoriteRowPresenter class >> exampleLoaded [
 	"A row with a check mark: Microdown is loaded, on the tag v2.9.3."
@@ -72,6 +79,15 @@ FRFavoriteRowPresenter >> askForBranch [
 	answer isEmptyOrNil
 		ifTrue: [ self updatePresenters ]
 		ifFalse: [ favoritesPresenter changeBranch: answer of: favorite ]
+]
+
+{ #category : 'accessing' }
+FRFavoriteRowPresenter >> backgroundStyle [
+	"The style giving my row its shade of blue: frLoaded when my favorite is loaded from its clone, frToLoad when it is cloned and still has to be loaded, frToClone when it has no clone yet."
+
+	state = #loaded ifTrue: [ ^ 'frLoaded' ].
+	state = #cloned ifTrue: [ ^ 'frToLoad' ].
+	^ 'frToClone'
 ]
 
 { #category : 'updating' }
@@ -285,13 +301,6 @@ FRFavoriteRowPresenter >> nameText [
 	^ nameLabel label
 ]
 
-{ #category : 'testing' }
-FRFavoriteRowPresenter >> needsLoad [
-	"Whether my favorite still has to be loaded in this image, so my row stands out."
-
-	^ self isLoaded not
-]
-
 { #category : 'private' }
 FRFavoriteRowPresenter >> otherChoice [
 
@@ -344,13 +353,12 @@ FRFavoriteRowPresenter >> stateDescription [
 	^ 'Not cloned'
 ]
 
-{ #category : 'testing' }
+{ #category : 'updating' }
 FRFavoriteRowPresenter >> updateBackground [
-	"Give my row the background of the rows that still have to be loaded."
+	"Give my row the shade of blue of what my favorite still needs."
 
-	self needsLoad
-		ifTrue: [ self addStyle: 'frNeedsLoad' ]
-		ifFalse: [ self removeStyle: 'frNeedsLoad' ]
+	self class backgroundStyles do: [ :each | self removeStyle: each ].
+	self addStyle: self backgroundStyle
 ]
 
 { #category : 'updating' }

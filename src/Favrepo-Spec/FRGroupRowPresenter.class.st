@@ -26,6 +26,15 @@ Class {
 	#package : 'Favrepo-Spec'
 }
 
+{ #category : 'accessing' }
+FRGroupRowPresenter >> backgroundStyle [
+	"The style giving my row its shade of blue, after what my members still need most: frToClone when one has no clone, frToLoad when one still has to be loaded, frLoaded otherwise."
+
+	self membersToClone ifNotEmpty: [ ^ 'frToClone' ].
+	(self membersInState: #( #cloned )) ifNotEmpty: [ ^ 'frToLoad' ].
+	^ 'frLoaded'
+]
+
 { #category : 'updating' }
 FRGroupRowPresenter >> beCloning [
 
@@ -260,13 +269,6 @@ FRGroupRowPresenter >> nameText [
 	^ nameLabel label
 ]
 
-{ #category : 'testing' }
-FRGroupRowPresenter >> needsLoad [
-	"Whether one of my members still has to be loaded in this image, so my row stands out."
-
-	^ self loadedMembers size < members size
-]
-
 { #category : 'accessing' }
 FRGroupRowPresenter >> pathText [
 
@@ -307,13 +309,12 @@ FRGroupRowPresenter >> stateDescription [
 	^ ' · ' join: parts
 ]
 
-{ #category : 'testing' }
+{ #category : 'updating' }
 FRGroupRowPresenter >> updateBackground [
-	"Give my row the background of the rows that still have to be loaded."
+	"Give my row the shade of blue of what my members still need."
 
-	self needsLoad
-		ifTrue: [ self addStyle: 'frNeedsLoad' ]
-		ifFalse: [ self removeStyle: 'frNeedsLoad' ]
+	FRFavoriteRowPresenter backgroundStyles do: [ :each | self removeStyle: each ].
+	self addStyle: self backgroundStyle
 ]
 
 { #category : 'updating' }
