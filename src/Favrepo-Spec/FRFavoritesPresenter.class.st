@@ -157,14 +157,15 @@ FRFavoritesPresenter >> canOpenPharoIntegrationPullRequestOfSelection [
 
 { #category : 'actions' }
 FRFavoritesPresenter >> changeBranch: aString of: aFavorite [
+	"Make aFavorite follow the branch aString, then show it again, keeping it selected."
 
 	self application store replace: aFavorite with: (aFavorite withBranch: aString).
-	self refresh
+	self refreshSelecting: aFavorite
 ]
 
 { #category : 'actions' }
 FRFavoritesPresenter >> cloneFavorite: aFavorite [
-	"Clone aFavorite with a progress bar, without loading it, then show its new state."
+	"Clone aFavorite with a progress bar, without loading it, then show its new state, keeping it selected."
 
 	(self rowNamed: aFavorite name) ifNotNil: [ :row | row beCloning ].
 	self application
@@ -173,13 +174,13 @@ FRFavoritesPresenter >> cloneFavorite: aFavorite [
 				[ self application newLoader clone: aFavorite ]
 					on: Error
 					do: [ :error | self application reportFailure: error messageText titled: ('Cloning {1} failed' format: { aFavorite name }) ] ].
-			self refresh ]
+			self refreshSelecting: aFavorite ]
 		titled: ('Cloning {1}' format: { aFavorite name })
 ]
 
 { #category : 'actions' }
 FRFavoritesPresenter >> cloneGroup: aGroup [
-	"Clone the members of aGroup without a clone, in order, going on after a failure, then report."
+	"Clone the members of aGroup without a clone, in order, going on after a failure, then report, keeping the group selected."
 
 	| row |
 	row := self rowNamed: aGroup name.
@@ -192,7 +193,7 @@ FRFavoritesPresenter >> cloneGroup: aGroup [
 				skipping: (self skippedOf: row except: row membersToClone because: 'already cloned')
 				of: aGroup
 				titled: 'Cloning'.
-			self refresh ]
+			self refreshSelecting: aGroup ]
 		titled: ('Cloning {1}' format: { aGroup name })
 ]
 
@@ -479,7 +480,7 @@ FRFavoritesPresenter >> initializeWindow: aWindowPresenter [
 
 { #category : 'actions' }
 FRFavoritesPresenter >> loadFavorite: aFavorite [
-	"Clone and load aFavorite with a progress bar, then show its new state."
+	"Clone and load aFavorite with a progress bar, then show its new state, keeping it selected."
 
 	(self rowNamed: aFavorite name) ifNotNil: [ :row | row beLoading ].
 	self application
@@ -488,13 +489,13 @@ FRFavoritesPresenter >> loadFavorite: aFavorite [
 				[ self application newLoader load: aFavorite ]
 					on: Error
 					do: [ :error | self application reportFailure: error messageText titled: ('Loading {1} failed' format: { aFavorite name }) ] ].
-			self refresh ]
+			self refreshSelecting: aFavorite ]
 		titled: ('Loading {1}' format: { aFavorite name })
 ]
 
 { #category : 'actions' }
 FRFavoritesPresenter >> loadGroup: aGroup [
-	"Clone if needed and load each member of aGroup, in order, going on after a failure, then report."
+	"Clone if needed and load each member of aGroup, in order, going on after a failure, then report, keeping the group selected."
 
 	| row |
 	row := self rowNamed: aGroup name.
@@ -507,7 +508,7 @@ FRFavoritesPresenter >> loadGroup: aGroup [
 				skipping: (self skippedOf: row except: row members because: '')
 				of: aGroup
 				titled: 'Loading'.
-			self refresh ]
+			self refreshSelecting: aGroup ]
 		titled: ('Loading {1}' format: { aGroup name })
 ]
 
@@ -582,6 +583,14 @@ FRFavoritesPresenter >> refresh [
 FRFavoritesPresenter >> refreshButton [
 
 	^ refreshButton
+]
+
+{ #category : 'updating' }
+FRFavoritesPresenter >> refreshSelecting: aFavoriteOrGroup [
+	"Rebuild the rows like refresh, then select the row of aFavoriteOrGroup, the one an action of its row just changed."
+
+	self refresh.
+	self selectFavoriteNamed: aFavoriteOrGroup name
 ]
 
 { #category : 'actions' }

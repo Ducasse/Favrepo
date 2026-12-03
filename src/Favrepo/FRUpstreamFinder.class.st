@@ -77,6 +77,21 @@ FRUpstreamFinder class >> knownUrls: someUrls [
 ]
 
 { #category : 'accessing' }
+FRUpstreamFinder >> favoriteForProjectNamed: aString [
+	"A favorite for the GitHub project named aString that the image was built or loaded from: its ssh URL, and as branch the version it was loaded at (the default branch when unknown). Nil when the image knows no such project."
+
+	| url ownerAndProject |
+	url := self knownUrls
+		       detect: [ :each | (self ownerAndProjectOf: each) ifNil: [ false ] ifNotNil: [ :known | known second sameAs: aString ] ]
+		       ifNone: [ ^ nil ].
+	ownerAndProject := self ownerAndProjectOf: url.
+	^ FRFavorite
+		  url: ('git@github.com:{1}/{2}.git' format: ownerAndProject)
+		  name: aString
+		  branch: ((self versionIn: url) ifNil: [ FRFavorite defaultBranch ])
+]
+
+{ #category : 'accessing' }
 FRUpstreamFinder >> gitHubRepositories [
 	"By default GitHub is asked without credentials, as Iceberg does when it clones a fork."
 
@@ -188,4 +203,16 @@ FRUpstreamFinder >> urlFormatLike: aForkUrl [
 	^ (self isSshUrl: aForkUrl)
 		  ifTrue: [ 'git@github.com:{1}/{2}.git' ]
 		  ifFalse: [ 'https://github.com/{1}/{2}.git' ]
+]
+
+{ #category : 'accessing' }
+FRUpstreamFinder >> versionIn: aUrl [
+	"The version of a Metacello github://owner/project:version/folder URL, or nil when it names none."
+
+	| path project |
+	(aUrl beginsWith: 'github://') ifFalse: [ ^ nil ].
+	path := aUrl allButFirst: 'github://' size.
+	project := (path copyAfter: $/) copyUpTo: $/.
+	(project includes: $:) ifFalse: [ ^ nil ].
+	^ project copyAfter: $:
 ]

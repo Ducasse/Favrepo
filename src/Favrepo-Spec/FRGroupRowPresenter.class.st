@@ -260,6 +260,13 @@ FRGroupRowPresenter >> nameText [
 	^ nameLabel label
 ]
 
+{ #category : 'testing' }
+FRGroupRowPresenter >> needsLoad [
+	"Whether one of my members still has to be loaded in this image, so my row stands out."
+
+	^ self loadedMembers size < members size
+]
+
 { #category : 'accessing' }
 FRGroupRowPresenter >> pathText [
 
@@ -300,6 +307,15 @@ FRGroupRowPresenter >> stateDescription [
 	^ ' · ' join: parts
 ]
 
+{ #category : 'testing' }
+FRGroupRowPresenter >> updateBackground [
+	"Give my row the background of the rows that still have to be loaded."
+
+	self needsLoad
+		ifTrue: [ self addStyle: 'frNeedsLoad' ]
+		ifFalse: [ self removeStyle: 'frNeedsLoad' ]
+]
+
 { #category : 'updating' }
 FRGroupRowPresenter >> updatePresenters [
 
@@ -327,5 +343,6 @@ FRGroupRowPresenter >> updatePresenters [
 		help: self cloneHelp.
 	loadButton
 		enabled: self isLoadEnabled;
-		help: self loadHelp
+		help: self loadHelp.
+	self updateBackground
 ]

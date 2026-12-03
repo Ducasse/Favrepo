@@ -285,6 +285,13 @@ FRFavoriteRowPresenter >> nameText [
 	^ nameLabel label
 ]
 
+{ #category : 'testing' }
+FRFavoriteRowPresenter >> needsLoad [
+	"Whether my favorite still has to be loaded in this image, so my row stands out."
+
+	^ self isLoaded not
+]
+
 { #category : 'private' }
 FRFavoriteRowPresenter >> otherChoice [
 
@@ -337,6 +344,15 @@ FRFavoriteRowPresenter >> stateDescription [
 	^ 'Not cloned'
 ]
 
+{ #category : 'testing' }
+FRFavoriteRowPresenter >> updateBackground [
+	"Give my row the background of the rows that still have to be loaded."
+
+	self needsLoad
+		ifTrue: [ self addStyle: 'frNeedsLoad' ]
+		ifFalse: [ self removeStyle: 'frNeedsLoad' ]
+]
+
 { #category : 'updating' }
 FRFavoriteRowPresenter >> updateBranchDropDown [
 
@@ -382,5 +398,6 @@ FRFavoriteRowPresenter >> updatePresenters [
 	self
 		updateLabels;
 		updateBranchDropDown;
-		updateButtons
+		updateButtons;
+		updateBackground
 ]

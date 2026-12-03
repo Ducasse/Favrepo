@@ -48,7 +48,8 @@ Class {
 		'repositoryBrowser',
 		'icebergOpener',
 		'selfUpdater',
-		'groupStore'
+		'groupStore',
+		'upstreamFinder'
 	],
 	#category : 'Favrepo-Spec',
 	#package : 'Favrepo-Spec'
@@ -204,7 +205,8 @@ FRApplication >> initialize [
 	super initialize.
 	self addStyleSheetFromString: '.application [
 		.label [
-			.frNotLoaded [ Draw { #color: EnvironmentColor(#disabledText) } ] ] ]'
+			.frNotLoaded [ Draw { #color: EnvironmentColor(#disabledText) } ] ],
+		.frNeedsLoad [ Draw { #backgroundColor: Color { #red : 1.0, #green : 0.75, #blue : 0.0, #alpha : 0.15 } } ] ]'
 ]
 
 { #category : 'accessing' }
@@ -352,4 +354,17 @@ FRApplication >> tell: aString [
 	"Show a short notification."
 
 	self inform: aString
+]
+
+{ #category : 'accessing' }
+FRApplication >> upstreamFinder [
+	"The finder of the projects the image was loaded from, that gives a URL to the repositories cloned without one."
+
+	^ upstreamFinder ifNil: [ upstreamFinder := FRUpstreamFinder new ]
+]
+
+{ #category : 'accessing' }
+FRApplication >> upstreamFinder: anUpstreamFinder [
+
+	upstreamFinder := anUpstreamFinder
 ]

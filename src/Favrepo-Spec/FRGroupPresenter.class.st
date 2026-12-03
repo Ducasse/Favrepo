@@ -18,7 +18,8 @@ Class {
 		'upButton',
 		'downButton',
 		'newFavoriteButton',
-		'membersChangedBlock'
+		'membersChangedBlock',
+		'repositoryFavorites'
 	],
 	#category : 'Favrepo-Spec',
 	#package : 'Favrepo-Spec'
@@ -26,9 +27,10 @@ Class {
 
 { #category : 'actions' }
 FRGroupPresenter >> accept [
-	"Save the group described by the dialog; answer it, or the existing group with the same name."
+	"Save the group described by the dialog, after adding its checked repositories as favorites; answer it, or the existing group with the same name."
 
 	| group |
+	self addCheckedRepositoriesAsFavorites.
 	group := FRGroup name: self nameText members: self memberNames.
 	group := [
 		         editedGroup
@@ -48,10 +50,22 @@ FRGroupPresenter >> acceptLabel [
 	^ editedGroup ifNil: [ 'Add' ] ifNotNil: [ 'Save' ]
 ]
 
+{ #category : 'private' }
+FRGroupPresenter >> addCheckedRepositoriesAsFavorites [
+	"Add as favorites the checked repositories of the image, so that every member of the group is a favorite."
+
+	repositoryFavorites select: [ :each | self isChecked: each name ] thenDo: [ :each |
+		[ self application store add: each ]
+			on: FRDuplicateFavoriteError
+			do: [ :error | error return: nil ] ].
+	repositoryFavorites := repositoryFavorites reject: [ :each | self isChecked: each name ]
+]
+
 { #category : 'actions' }
 FRGroupPresenter >> addMemberNamed: aName [
 	"A favorite was just added: put it in the list if needed and check it."
 
+	repositoryFavorites := repositoryFavorites reject: [ :each | each hasName: aName ].
 	(names includes: aName) ifFalse: [ names add: aName ].
 	checkedNames add: aName.
 	self updateTable.
@@ -137,20 +151,16 @@ FRGroupPresenter >> initializeDialogWindow: aDialogWindowPresenter [
 { #category : 'initialization' }
 FRGroupPresenter >> initializePresenters [
 
-	names := (self application store favorites collect: [ :each | each name ]) asOrderedCollection.
+	| favorites |
+	favorites := self application store favorites.
+	repositoryFavorites := self repositoryFavoritesBesides: favorites.
+	names := favorites collect: [ :each | each name ] as: OrderedCollection.
+	names addAll: (repositoryFavorites collect: [ :each | each name ]).
 	checkedNames := Set new.
 	nameInput := self newTextInput
 		             placeholder: 'Group name';
 		             yourself.
-	memberTable := self newTable
-		               addColumn: ((SpCheckBoxTableColumn evaluated: [ :name | self isChecked: name ])
-			                width: 24;
-			                onActivation: [ :name | self check: name ];
-			                onDeactivation: [ :name | self uncheck: name ];
-			                yourself);
-		               addColumn: (SpStringTableColumn title: 'Favorite' evaluated: [ :name | name ]);
-		               hideColumnHeaders;
-		               yourself.
+	memberTable := self newMemberTable.
 	upButton := self newButton
 		            label: 'Up';
 		            help: 'Move the selected favorite up: members are cloned and loaded in this order';
@@ -182,6 +192,21 @@ FRGroupPresenter >> initializeWindow: aWindowPresenter [
 FRGroupPresenter >> isChecked: aName [
 
 	^ checkedNames includes: aName
+]
+
+{ #category : 'testing' }
+FRGroupPresenter >> isRepository: aName [
+	"Whether aName is a repository of the image that becomes a favorite when the group is saved with it."
+
+	^ repositoryFavorites anySatisfy: [ :each | each hasName: aName ]
+]
+
+{ #category : 'private' }
+FRGroupPresenter >> kindTextOf: aName [
+
+	^ (self isRepository: aName)
+		  ifTrue: [ 'repository, added as favorite' ]
+		  ifFalse: [ '' ]
 ]
 
 { #category : 'accessing' }
@@ -231,12 +256,39 @@ FRGroupPresenter >> names [
 	^ names asArray
 ]
 
+{ #category : 'initialization' }
+FRGroupPresenter >> newMemberTable [
+	"The table of the favorites and repositories to check as members, telling which repositories will become favorites."
+
+	^ self newTable
+		  addColumn: ((SpCheckBoxTableColumn evaluated: [ :name | self isChecked: name ])
+			   width: 24;
+			   onActivation: [ :name | self check: name ];
+			   onDeactivation: [ :name | self uncheck: name ];
+			   yourself);
+		  addColumn: (SpStringTableColumn title: 'Favorite' evaluated: [ :name | name ]);
+		  addColumn: (SpStringTableColumn title: 'Kind' evaluated: [ :name | self kindTextOf: name ]);
+		  hideColumnHeaders;
+		  yourself
+]
+
 { #category : 'actions' }
 FRGroupPresenter >> openNewFavoriteDialog [
 
 	(self application instantiate: FRAddFavoritePresenter)
 		whenAcceptedDo: [ :favorite | self addMemberNamed: favorite name ];
 		openDialog
+]
+
+{ #category : 'private' }
+FRGroupPresenter >> repositoryFavoritesBesides: someFavorites [
+	"The favorites proposed for the repositories of the image that are not among someFavorites, sorted by name; a repository whose URL is unknown is left out."
+
+	| finder |
+	finder := self application upstreamFinder.
+	^ (self application catalog availableFor: someFavorites)
+		  collect: [ :each | each asFavoriteFrom: finder ]
+		  thenSelect: [ :each | each isNotNil ]
 ]
 
 { #category : 'actions' }

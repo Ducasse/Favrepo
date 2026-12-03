@@ -138,6 +138,14 @@ FRRepositoryInfo >> asFavorite [
 	^ FRFavorite url: (url ifNil: [ '' ]) name: name branch: currentVersion
 ]
 
+{ #category : 'converting' }
+FRRepositoryInfo >> asFavoriteFrom: anUpstreamFinder [
+	"The favorite made when this repository is picked as a group member: from my URL, or when I have none (loaded with the image, not cloned), from the project the image was loaded from. Nil when neither is known."
+
+	self hasUrl ifTrue: [ ^ self asFavorite ].
+	^ anUpstreamFinder favoriteForProjectNamed: name
+]
+
 { #category : 'updating' }
 FRRepositoryInfo >> beCloned [
 
