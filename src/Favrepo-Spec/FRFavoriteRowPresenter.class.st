@@ -1,5 +1,5 @@
 "
-I am one row of the favorites window: initial, name, owner/project, Clone button, branch, Load button and check mark. The same controls are there in every state; a button that cannot be used is dimmed. Code that came with the image without a clone shows as loaded and still offers Clone, to start working on it.
+I am one row of the favorites window: state dot, name, owner/project, Clone button, Load button, branch and check mark. The grey circle is empty before cloning, half full once cloned and still to load, full when loaded (`stateFraction`); the check mark of a loaded favorite is green (style `frLoadedTick`). The same controls are there in every state; a button that cannot be used is dimmed. Code that came with the image without a clone shows as loaded and still offers Clone, to start working on it.
 
 ## Responsibility:
 
@@ -40,18 +40,12 @@ Class {
 		'loadButton',
 		'loadedLabel',
 		'favoritesPresenter',
-		'cloneButton'
+		'cloneButton',
+		'stateLabel'
 	],
 	#category : 'Favrepo-Spec',
 	#package : 'Favrepo-Spec'
 }
-
-{ #category : 'accessing' }
-FRFavoriteRowPresenter class >> backgroundStyles [
-	"The styles of the row backgrounds, from the stylesheet of FRApplication."
-
-	^ #( 'frLoaded' 'frToLoad' 'frToClone' )
-]
 
 { #category : 'examples' }
 FRFavoriteRowPresenter class >> exampleLoaded [
@@ -71,6 +65,33 @@ FRFavoriteRowPresenter class >> exampleNotCloned [
 		  yourself
 ]
 
+{ #category : 'accessing' }
+FRFavoriteRowPresenter class >> stateFormFilled: aFraction [
+	"A 12 pixel light grey circle, filled by aFraction (0, 0.5 or 1) from the left. Each pixel is sampled 4 x 4 times so the edge is antialiased."
+
+	| size form center outer inner fillLimit |
+	size := 12.
+	form := Form extent: size @ size depth: 32.
+	form fillColor: Color transparent.
+	center := size / 2.
+	outer := 5.5.
+	inner := 4.4.
+	fillLimit := size * aFraction.
+	0 to: size - 1 do: [ :x |
+		0 to: size - 1 do: [ :y |
+			| hits |
+			hits := 0.
+			0 to: 3 do: [ :i |
+				0 to: 3 do: [ :j |
+					| px py d |
+					px := x + (i + 0.5 / 4).
+					py := y + (j + 0.5 / 4).
+					d := ((px - center) squared + (py - center) squared) sqrt.
+					(d <= outer and: [ d >= inner or: [ px < fillLimit ] ]) ifTrue: [ hits := hits + 1 ] ] ].
+			hits > 0 ifTrue: [ form colorAt: x @ y put: ((Color gray: 0.82) alpha: hits / 16) ] ] ].
+	^ form
+]
+
 { #category : 'private' }
 FRFavoriteRowPresenter >> askForBranch [
 
@@ -79,15 +100,6 @@ FRFavoriteRowPresenter >> askForBranch [
 	answer isEmptyOrNil
 		ifTrue: [ self updatePresenters ]
 		ifFalse: [ favoritesPresenter changeBranch: answer of: favorite ]
-]
-
-{ #category : 'accessing' }
-FRFavoriteRowPresenter >> backgroundStyle [
-	"The style giving my row its shade of blue: frLoaded when my favorite is loaded from its clone, frToLoad when it is cloned and still has to be loaded, frToClone when it has no clone yet."
-
-	state = #loaded ifTrue: [ ^ 'frLoaded' ].
-	state = #cloned ifTrue: [ ^ 'frToLoad' ].
-	^ 'frToClone'
 ]
 
 { #category : 'updating' }
@@ -174,6 +186,7 @@ FRFavoriteRowPresenter >> defaultLayout [
 	^ SpBoxLayout newLeftToRight
 		  spacing: 8;
 		  vAlignCenter;
+		  add: stateLabel width: 16;
 		  add: (SpBoxLayout newTopToBottom
 				   add: nameLabel expand: false;
 				   add: pathLabel expand: false;
@@ -182,13 +195,13 @@ FRFavoriteRowPresenter >> defaultLayout [
 			  constraints
 				  width: 30;
 				  height: 26 ];
-		  add: branchDropDown withConstraints: [ :constraints |
-			  constraints
-				  width: 130;
-				  height: 26 ];
 		  add: loadButton withConstraints: [ :constraints |
 			  constraints
 				  width: 60;
+				  height: 26 ];
+		  add: branchDropDown withConstraints: [ :constraints |
+			  constraints
+				  width: 130;
 				  height: 26 ];
 		  add: loadedLabel width: 16;
 		  yourself
@@ -220,6 +233,7 @@ FRFavoriteRowPresenter >> initialize [
 FRFavoriteRowPresenter >> initializePresenters [
 	"Bold through the text, not a Font style: SpFontStyle makes shared fonts bold."
 
+	stateLabel := self newImage.
 	nameLabel := self newLabel
 		             displayBold: [ :text | true ];
 		             yourself.
@@ -353,12 +367,13 @@ FRFavoriteRowPresenter >> stateDescription [
 	^ 'Not cloned'
 ]
 
-{ #category : 'updating' }
-FRFavoriteRowPresenter >> updateBackground [
-	"Give my row the shade of blue of what my favorite still needs."
+{ #category : 'accessing - display' }
+FRFavoriteRowPresenter >> stateFraction [
+	"Empty circle: to clone. Half: cloned, to load. Full: loaded."
 
-	self class backgroundStyles do: [ :each | self removeStyle: each ].
-	self addStyle: self backgroundStyle
+	self isLoaded ifTrue: [ ^ 1 ].
+	state = #cloned ifTrue: [ ^ 1 / 2 ].
+	^ 0
 ]
 
 { #category : 'updating' }
@@ -386,6 +401,9 @@ FRFavoriteRowPresenter >> updateButtons [
 { #category : 'updating' }
 FRFavoriteRowPresenter >> updateLabels [
 
+	stateLabel
+		image: (FRFavoriteRowPresenter stateFormFilled: self stateFraction);
+		help: self stateDescription.
 	nameLabel label: favorite name.
 	pathLabel label: favorite projectPath.
 	{
@@ -395,6 +413,9 @@ FRFavoriteRowPresenter >> updateLabels [
 				ifTrue: [ each addStyle: 'frNotLoaded' ]
 				ifFalse: [ each removeStyle: 'frNotLoaded' ].
 			each help: self stateDescription ].
+	self showsCheck
+		ifTrue: [ loadedLabel addStyle: 'frLoadedTick' ]
+		ifFalse: [ loadedLabel removeStyle: 'frLoadedTick' ].
 	loadedLabel
 		label: self checkText;
 		help: self checkHelp
@@ -406,6 +427,5 @@ FRFavoriteRowPresenter >> updatePresenters [
 	self
 		updateLabels;
 		updateBranchDropDown;
-		updateButtons;
-		updateBackground
+		updateButtons
 ]

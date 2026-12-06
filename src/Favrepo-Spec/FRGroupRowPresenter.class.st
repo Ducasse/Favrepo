@@ -20,20 +20,12 @@ Class {
 		'branchLabel',
 		'loadButton',
 		'loadedLabel',
-		'folderImage'
+		'folderImage',
+		'stateLabel'
 	],
 	#category : 'Favrepo-Spec',
 	#package : 'Favrepo-Spec'
 }
-
-{ #category : 'accessing' }
-FRGroupRowPresenter >> backgroundStyle [
-	"The style giving my row its shade of blue, after what my members still need most: frToClone when one has no clone, frToLoad when one still has to be loaded, frLoaded otherwise."
-
-	self membersToClone ifNotEmpty: [ ^ 'frToClone' ].
-	(self membersInState: #( #cloned )) ifNotEmpty: [ ^ 'frToLoad' ].
-	^ 'frLoaded'
-]
 
 { #category : 'updating' }
 FRGroupRowPresenter >> beCloning [
@@ -91,22 +83,23 @@ FRGroupRowPresenter >> defaultLayout [
 	^ SpBoxLayout newLeftToRight
 		  spacing: 8;
 		  vAlignCenter;
+		  add: stateLabel width: 16;
 		  add: folderImage width: 16;
 		  add: (SpBoxLayout newTopToBottom
-			   add: nameLabel expand: false;
-			   add: pathLabel expand: false;
-			   yourself);
+				   add: nameLabel expand: false;
+				   add: pathLabel expand: false;
+				   yourself);
 		  add: cloneButton withConstraints: [ :constraints |
 			  constraints
 				  width: 30;
 				  height: 26 ];
-		  add: branchLabel withConstraints: [ :constraints |
-			  constraints
-				  width: 130;
-				  height: 26 ];
 		  add: loadButton withConstraints: [ :constraints |
 			  constraints
 				  width: 60;
+				  height: 26 ];
+		  add: branchLabel withConstraints: [ :constraints |
+			  constraints
+				  width: 130;
 				  height: 26 ];
 		  add: loadedLabel width: 16;
 		  yourself
@@ -147,6 +140,7 @@ FRGroupRowPresenter >> initialize [
 FRGroupRowPresenter >> initializePresenters [
 	"Bold through the text, not a Font style: SpFontStyle makes shared fonts bold."
 
+	stateLabel := self newImage.
 	nameLabel := self newLabel
 		             displayBold: [ :text | true ];
 		             yourself.
@@ -309,17 +303,21 @@ FRGroupRowPresenter >> stateDescription [
 	^ ' · ' join: parts
 ]
 
-{ #category : 'updating' }
-FRGroupRowPresenter >> updateBackground [
-	"Give my row the shade of blue of what my members still need."
+{ #category : 'accessing - display' }
+FRGroupRowPresenter >> stateFraction [
+	"After what my members still need most. Empty circle: one has no clone. Half: one still has to be loaded. Full: all loaded."
 
-	FRFavoriteRowPresenter backgroundStyles do: [ :each | self removeStyle: each ].
-	self addStyle: self backgroundStyle
+	self membersToClone ifNotEmpty: [ ^ 0 ].
+	(self membersInState: #( #cloned )) ifNotEmpty: [ ^ 1 / 2 ].
+	^ 1
 ]
 
 { #category : 'updating' }
 FRGroupRowPresenter >> updatePresenters [
 
+	stateLabel
+		image: (FRFavoriteRowPresenter stateFormFilled: self stateFraction);
+		help: self stateDescription.
 	nameLabel label: group name.
 	pathLabel label: self memberText.
 	{
@@ -332,18 +330,20 @@ FRGroupRowPresenter >> updatePresenters [
 	branchLabel
 		label: self branchSummary;
 		help: self branchSummary.
+	self showsCheck
+		ifTrue: [ loadedLabel addStyle: 'frLoadedTick' ]
+		ifFalse: [ loadedLabel removeStyle: 'frLoadedTick' ].
 	loadedLabel
 		label: (self showsCheck
-			 ifTrue: [ String with: (Character value: 16r2713) ]
-			 ifFalse: [ '' ]);
+				 ifTrue: [ String with: (Character value: 16r2713) ]
+				 ifFalse: [ '' ]);
 		help: (self showsCheck
-			 ifTrue: [ 'Every member is loaded in this image' ]
-			 ifFalse: [ '' ]).
+				 ifTrue: [ 'Every member is loaded in this image' ]
+				 ifFalse: [ '' ]).
 	cloneButton
 		enabled: self isCloneEnabled;
 		help: self cloneHelp.
 	loadButton
 		enabled: self isLoadEnabled;
-		help: self loadHelp.
-	self updateBackground
+		help: self loadHelp
 ]
